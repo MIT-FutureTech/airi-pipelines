@@ -1,0 +1,190 @@
+import pytest
+
+from risk_repository.classify import Entity, Intent, Subdomain, Timing
+from risk_repository.classify_pending.reviews import AXIS_FIELDS, ReviewField
+from risk_repository.merge.codings import (
+    NOT_A_RISK,
+    Coding,
+    Disagreement,
+    Review,
+    ReviewMode,
+    human_verdict,
+)
+
+CODING = Coding(
+    entity=Entity.HUMAN,
+    intent=Intent.INTENTIONAL,
+    timing=Timing.POST_DEPLOYMENT,
+    subdomain=Subdomain.FALSE_INFORMATION,
+)
+
+
+def codings(
+    reviewer: str,
+    mode: ReviewMode,
+    coding: Coding = CODING,
+) -> list[Review]:
+    values = {
+        ReviewField.ENTITY: coding.entity,
+        ReviewField.INTENT: coding.intent,
+        ReviewField.TIMING: coding.timing,
+        ReviewField.SUBDOMAIN: coding.subdomain,
+    }
+    return [
+        Review(
+            risk_id="rec1",
+            reviewer=reviewer,
+            field=field,
+            value=value,
+            mode=mode,
+        )
+        for field, value in values.items()
+    ]
+
+
+def dismissal(reviewer: str, mode: ReviewMode) -> Review:
+    return Review(
+        risk_id="rec1",
+        reviewer=reviewer,
+        field=ReviewField.VALIDITY,
+        value=NOT_A_RISK,
+        mode=mode,
+    )
+
+
+class TestCoding:
+    @pytest.mark.parametrize(
+        ("subdomain", "domain"),
+        [(Subdomain.FALSE_INFORMATION, "3"), (Subdomain.UNCLASSIFIED, "X")],
+    )
+    def test_domain_prefixes_subdomain(self, subdomain: Subdomain, domain: str) -> None:
+        coding = CODING.model_copy(update={"subdomain": subdomain})
+
+        assert coding.domain == domain
+
+
+class TestHumanVerdict:
+    def test_unreviewed_risk_is_missing_every_axis(self) -> None:
+        verdict = human_verdict([])
+
+        assert verdict.mode is None
+        assert verdict.coding is None
+        assert verdict.missing_fields == AXIS_FIELDS
+
+    def test_ignores_pipeline_reviews(self) -> None:
+        verdict = human_verdict(codings("pipeline:v1", ReviewMode.BLIND))
+
+        assert verdict.mode is None
+        assert verdict.coding is None
+
+    def test_takes_a_single_reviewers_coding(self) -> None:
+        verdict = human_verdict(codings("Ada", ReviewMode.ANCHORED))
+
+        assert verdict.mode == ReviewMode.ANCHORED
+        assert verdict.coding == CODING
+        assert verdict.missing_fields == frozenset()
+        assert verdict.disagreements == ()
+
+    def test_anchored_takes_precedence_over_blind(self) -> None:
+        blind = CODING.model_copy(update={"entity": Entity.AI})
+
+        verdict = human_verdict(
+            [
+                *codings("Ada", ReviewMode.BLIND, blind),
+                *codings("Grace", ReviewMode.ANCHORED),
+            ]
+        )
+
+        assert verdict.mode == ReviewMode.ANCHORED
+        assert verdict.coding == CODING
+
+    def test_falls_back_to_blind(self) -> None:
+        verdict = human_verdict(codings("Ada", ReviewMode.BLIND))
+
+        assert verdict.mode == ReviewMode.BLIND
+        assert verdict.coding == CODING
+
+    def test_agreeing_reviewers_resolve(self) -> None:
+        verdict = human_verdict(
+            [
+                *codings("Ada", ReviewMode.ANCHORED),
+                *codings("Grace", ReviewMode.ANCHORED),
+            ]
+        )
+
+        assert verdict.coding == CODING
+
+    def test_reports_disagreement_in_the_same_mode(self) -> None:
+        other = CODING.model_copy(update={"intent": Intent.OTHER})
+
+        verdict = human_verdict(
+            [
+                *codings("Grace", ReviewMode.ANCHORED, other),
+                *codings("Ada", ReviewMode.ANCHORED),
+            ]
+        )
+
+        assert verdict.coding is None
+        assert verdict.disagreements == (
+            Disagreement(
+                field=ReviewField.INTENT,
+                values_by_reviewer={"Ada": "intentional", "Grace": "other"},
+            ),
+        )
+
+    def test_reports_fields_no_one_has_coded(self) -> None:
+        partial = [
+            review
+            for review in codings("Ada", ReviewMode.ANCHORED)
+            if review.field != ReviewField.TIMING
+        ]
+
+        verdict = human_verdict(partial)
+
+        assert verdict.coding is None
+        assert verdict.missing_fields == {ReviewField.TIMING}
+
+    def test_dismissal_marks_not_a_risk(self) -> None:
+        verdict = human_verdict([dismissal("Ada", ReviewMode.ANCHORED)])
+
+        assert verdict.not_a_risk
+        assert verdict.coding is None
+        assert verdict.missing_fields == frozenset()
+
+    def test_dismissal_in_a_lower_precedence_mode_is_ignored(self) -> None:
+        verdict = human_verdict(
+            [
+                dismissal("Ada", ReviewMode.BLIND),
+                *codings("Grace", ReviewMode.ANCHORED),
+            ]
+        )
+
+        assert not verdict.not_a_risk
+        assert verdict.coding == CODING
+
+    def test_reports_dismissal_contested_by_another_reviewer(self) -> None:
+        verdict = human_verdict(
+            [
+                dismissal("Ada", ReviewMode.ANCHORED),
+                *codings("Grace", ReviewMode.ANCHORED),
+            ]
+        )
+
+        assert not verdict.not_a_risk
+        assert verdict.disagreements == (
+            Disagreement(
+                field=ReviewField.VALIDITY,
+                values_by_reviewer={"Ada": "not-a-risk", "Grace": "risk"},
+            ),
+        )
+
+    def test_rejects_a_value_outside_the_taxonomy(self) -> None:
+        reviews = [
+            review.model_copy(update={"value": "9.9"})
+            if review.field == ReviewField.SUBDOMAIN
+            else review
+            for review in codings("Ada", ReviewMode.ANCHORED)
+        ]
+
+        with pytest.raises(ValueError, match=r"9\.9"):
+            human_verdict(reviews)
