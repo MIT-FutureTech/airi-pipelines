@@ -66,6 +66,7 @@ class ProductionDocument(BaseModel, frozen=True, validate_by_name=True):
     record_id: str
     quick_ref: str = Field(validation_alias="QuickRef")
     paper_id: int = Field(validation_alias="PaperID")
+    title: str = Field(validation_alias="DocTitle")
 
 
 class StaffMember(BaseModel, frozen=True, validate_by_name=True):

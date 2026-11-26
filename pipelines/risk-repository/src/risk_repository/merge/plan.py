@@ -87,8 +87,12 @@ class Problem(BaseModel, frozen=True):
 
 
 class PlannedDocument(BaseModel, frozen=True):
-    """A new row for the production Documents table."""
+    """A row for the production Documents table.
 
+    `record_id` is set when an earlier run already copied the paper.
+    """
+
+    record_id: str | None
     quick_ref: str
     paper_id: int
     title: str
@@ -173,7 +177,8 @@ def plan_merge(
 ) -> list[PaperPlan]:
     """Plan the production rows for each new paper.
 
-    PaperIDs continue from the highest in production, in QuickRef order.
+    PaperIDs continue from the highest in production, in QuickRef order. A paper an
+    earlier run copied, recognised by its QuickRef and title, keeps its PaperID.
     """
     taken = {document.quick_ref: document for document in production_documents}
     next_paper_id = max(document.paper_id for document in taken.values()) + 1
@@ -187,7 +192,14 @@ def plan_merge(
         reviews_by_risk[review.risk_id].append(review)
 
     plans: list[PaperPlan] = []
-    for paper_id, candidate in enumerate(candidates, start=next_paper_id):
+    for candidate in candidates:
+        existing = taken.get(candidate.quick_ref)
+        copied = existing is not None and existing.title == candidate.screening.title
+        if existing is not None and copied:
+            paper_id = existing.paper_id
+        else:
+            paper_id = next_paper_id
+            next_paper_id += 1
         paper_risks = risks_by_paper[candidate.quick_ref]
         verdicts = {
             risk.record_id: human_verdict(reviews_by_risk[risk.record_id])
@@ -195,6 +207,7 @@ def plan_merge(
         }
         document, document_problems = _plan_document(
             candidate,
+            record_id=existing.record_id if existing and copied else None,
             paper_id=paper_id,
             risks=paper_risks,
             staff_ids=staff_ids,
@@ -205,8 +218,7 @@ def plan_merge(
             risks=paper_risks,
             verdicts=verdicts,
         )
-        if candidate.quick_ref in taken:
-            existing = taken[candidate.quick_ref]
+        if existing is not None and not copied:
             document_problems.append(
                 Problem(
                     paper=candidate.quick_ref,
@@ -238,6 +250,7 @@ def _resolve_aliases(
 def _plan_document(
     candidate: CandidatePaper,
     *,
+    record_id: str | None,
     paper_id: int,
     risks: Sequence[RiskRecord],
     staff_ids: Mapping[str, str],
@@ -283,6 +296,7 @@ def _plan_document(
             report(ProblemKind.EXTRACTOR_NOT_STAFF, f"{name!r} is not in Staff")
 
     document = PlannedDocument(
+        record_id=record_id,
         quick_ref=candidate.quick_ref,
         paper_id=paper_id,
         title=paper.title,

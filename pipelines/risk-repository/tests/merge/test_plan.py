@@ -34,8 +34,12 @@ CODING = Coding(
     subdomain=Subdomain.LACK_OF_ROBUSTNESS,
 )
 PRODUCTION = [
-    ProductionDocument(record_id="recDoc1", quick_ref="Old2020", paper_id=1),
-    ProductionDocument(record_id="recDoc2", quick_ref="Old2021", paper_id=2),
+    ProductionDocument(
+        record_id="recDoc1", quick_ref="Old2020", paper_id=1, title="Old paper"
+    ),
+    ProductionDocument(
+        record_id="recDoc2", quick_ref="Old2021", paper_id=2, title="Older paper"
+    ),
 ]
 STAFF = [StaffMember(record_id="recStaff", name="Ada Lovelace")]
 
@@ -191,6 +195,28 @@ class TestPlanDocuments:
 
         assert plan.is_blocked
         assert (None, ProblemKind.QUICK_REF_TAKEN) in kinds(plan.problems)
+
+    def test_recognises_a_paper_an_earlier_run_copied(self) -> None:
+        copied = ProductionDocument(
+            record_id="recCopied", quick_ref="Abe2025", paper_id=3, title="A Paper"
+        )
+
+        plans = plan_merge(
+            [candidate("Abe2025"), candidate("Zed2025")],
+            risks=[risk("01", quick_ref="Abe2025"), risk("01", quick_ref="Zed2025")],
+            reviews=[],
+            production_documents=[*PRODUCTION, copied],
+            staff=STAFF,
+            staff_aliases={"Ada": "Ada Lovelace"},
+        )
+
+        assert [(p.document.record_id, p.document.paper_id) for p in plans] == [
+            ("recCopied", 3),
+            (None, 4),
+        ]
+        assert ProblemKind.QUICK_REF_TAKEN not in {
+            problem.kind for plan in plans for problem in plan.problems
+        }
 
     def test_blocks_an_extractor_missing_from_staff(self) -> None:
         [plan] = plan_merge(
