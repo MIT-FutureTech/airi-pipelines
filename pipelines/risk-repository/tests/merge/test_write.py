@@ -81,7 +81,7 @@ PLAN = PaperPlan(document=DOCUMENT, risks=(GROUP, LEAF), problems=())
 
 class TestCheckReady:
     def test_accepts_ready_papers(self) -> None:
-        check_ready([PLAN])
+        check_ready([PLAN], [])
 
     def test_refuses_a_blocked_paper(self) -> None:
         blocked = PLAN.model_copy(
@@ -98,7 +98,18 @@ class TestCheckReady:
         )
 
         with pytest.raises(BlockedPlanError, match="Doe2025"):
-            check_ready([PLAN, blocked])
+            check_ready([PLAN, blocked], [])
+
+    def test_refuses_a_blocking_problem_outside_any_paper(self) -> None:
+        orphan = Problem(
+            paper="A Paper Without A QuickRef",
+            readable_id=None,
+            kind=ProblemKind.NO_QUICK_REF,
+            detail="",
+        )
+
+        with pytest.raises(BlockedPlanError, match="Without A QuickRef"):
+            check_ready([PLAN], [orphan])
 
 
 class TestDocumentFields:

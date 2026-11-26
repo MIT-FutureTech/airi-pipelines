@@ -77,6 +77,7 @@ async def main() -> None:
         if settings.apply_to_base is not None:
             await apply_merge(
                 plans,
+                problems,
                 documents=Table(
                     airtable,
                     base_id=settings.apply_to_base,

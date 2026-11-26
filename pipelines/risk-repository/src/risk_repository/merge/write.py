@@ -4,7 +4,13 @@ from collections.abc import Mapping, Sequence
 from pydantic import BaseModel
 
 from risk_repository.merge.evidence import serialize_evidence
-from risk_repository.merge.plan import PaperPlan, PlannedDocument, PlannedRisk
+from risk_repository.merge.plan import (
+    PaperPlan,
+    PlannedDocument,
+    PlannedRisk,
+    Problem,
+    Severity,
+)
 from risk_repository.merge.taxonomy import Taxonomy
 from risk_repository.restructure.write import BlockedPlanError, ensure_tree_fields
 from toolbox.airtable import FieldSpec, JsonObject, Table, UpdateRecord
@@ -27,9 +33,19 @@ class RiskWrites(BaseModel, frozen=True):
     stale: list[str]
 
 
-def check_ready(plans: Sequence[PaperPlan]) -> None:
-    """Raise BlockedPlanError unless every paper is ready to copy."""
-    blocked = [plan.document.quick_ref for plan in plans if plan.is_blocked]
+def check_ready(plans: Sequence[PaperPlan], problems: Sequence[Problem]) -> None:
+    """Raise BlockedPlanError unless every paper is ready to copy.
+
+    `problems` are those that belong to no single paper's plan.
+    """
+    blocked = [
+        *(plan.document.quick_ref for plan in plans if plan.is_blocked),
+        *(
+            problem.paper
+            for problem in problems
+            if problem.severity == Severity.BLOCKING
+        ),
+    ]
     if blocked:
         raise BlockedPlanError(f"Papers still blocked: {', '.join(blocked)}")
 
@@ -130,13 +146,14 @@ def parent_updates(
 
 async def apply_merge(
     plans: Sequence[PaperPlan],
+    problems: Sequence[Problem],
     *,
     documents: Table,
     risks: Table,
     taxonomy: Taxonomy,
 ) -> None:
     """Copy every paper into production, updating anything an earlier run copied."""
-    check_ready(plans)
+    check_ready(plans, problems)
     await ensure_tree_fields(risks)
     await risks.ensure_fields({SOURCE_ID_FIELD: FieldSpec(type="singleLineText")})
     existing = {
