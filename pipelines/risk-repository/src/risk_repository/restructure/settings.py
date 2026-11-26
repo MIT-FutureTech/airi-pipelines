@@ -17,7 +17,7 @@ class RestructureSettings(
     cli_hide_none_type=True,
     cli_prog_name="restructure",
 ):
-    """Plan the tree fields for production's existing risks, without writing them."""
+    """Plan, and optionally apply, the tree fields for existing production risks."""
 
     output_dir: Path = Field(
         default=...,
@@ -42,4 +42,12 @@ class RestructureSettings(
     log_path: Path | None = Field(
         default=None,
         description="Append log output to the given path",
+    )
+    apply_to_base: str | None = Field(
+        default=None,
+        description="""
+            Write the plan to Airtable. Give the ID of the base it is read from, as a
+            check that it is the base you mean to change. Refuses if any paper is
+            blocked.
+        """,
     )
