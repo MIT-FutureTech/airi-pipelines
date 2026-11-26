@@ -108,7 +108,7 @@ class TestPlanRestructure:
 
         assert kinds(plan.problems) == [("05.01.01.a", ProblemKind.MALFORMED_EV_ID)]
 
-    def test_blocks_a_level_that_disagrees_with_the_ev_id(self) -> None:
+    def test_warns_about_a_level_that_disagrees_with_the_ev_id(self) -> None:
         plan = plan_one(
             [
                 row("05.01.00", SUBCATEGORY, subcategory="Sub"),
@@ -119,6 +119,21 @@ class TestPlanRestructure:
         assert kinds(plan.problems) == [
             ("05.01.00", ProblemKind.LEVEL_MISMATCH),
             ("05.02.03", ProblemKind.LEVEL_MISMATCH),
+        ]
+        assert [risk.name for risk in plan.risks] == ["Sub", "Cat"]
+        assert not plan.is_blocked
+
+    def test_a_00_row_below_category_level_is_not_a_parent(self) -> None:
+        plan = plan_one(
+            [
+                row("05.01.00", SUBCATEGORY, subcategory="First"),
+                row("05.01.01", SUBCATEGORY, subcategory="Second"),
+            ]
+        )
+
+        assert [(r.ev_id, r.parent_ev_id, r.is_leaf) for r in plan.risks] == [
+            ("05.01.00", None, True),
+            ("05.01.01", None, True),
         ]
 
     def test_groups_rows_by_paper(self) -> None:

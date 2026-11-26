@@ -35,7 +35,7 @@ class ProblemKind(StrEnum):
 SEVERITIES = {
     ProblemKind.MALFORMED_EV_ID: Severity.BLOCKING,
     ProblemKind.DUPLICATE_EV_ID: Severity.BLOCKING,
-    ProblemKind.LEVEL_MISMATCH: Severity.BLOCKING,
+    ProblemKind.LEVEL_MISMATCH: Severity.WARNING,
     ProblemKind.NO_NAME: Severity.BLOCKING,
     ProblemKind.EVIDENCE_DIFFERS: Severity.WARNING,
     ProblemKind.PAGE_CONFLICT: Severity.WARNING,
@@ -88,8 +88,8 @@ def plan_restructure(
 ) -> tuple[list[PaperRestructure], list[Problem]]:
     """Plan the tree fields for production's existing rows, paper by paper.
 
-    A row's parent is its group's `.00` row, found by Ev_ID; a group without one
-    leaves its rows as roots. A row's name is its category label if its level is
+    A row's parent is its group's `.00` row, found by Ev_ID, provided that row's level
+    is Risk Category; otherwise the group's rows are roots. A row's name is its category label if its level is
     Risk Category, and its subcategory label otherwise.
 
     Also returns problems with the Sheet's evidence that belong to no row.
@@ -149,9 +149,11 @@ def _plan_paper(
                 f"Category level is {row.category_level!r}",
             )
         if not is_group_row:
-            parents[row.record_id] = unique.get(
+            group = unique.get(
                 f"{match['paper']}.{match['category']}.{GROUP_SUBCATEGORY}"
             )
+            if group is not None and group.category_level == RISK_CATEGORY_LEVEL:
+                parents[row.record_id] = group
 
     has_children = {
         parent.record_id for parent in parents.values() if parent is not None
