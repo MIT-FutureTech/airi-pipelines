@@ -30,3 +30,18 @@ uv run --env-file=.env -m risk_repository.evaluate --results-dir output/
 ```
 
 Use `--help` to list the available options.
+
+## Merging into production
+
+Once reviewers have approved a batch of papers' risks and classified them, the
+merge planner works out the rows those papers would add to the production
+`Documents` and `AI Risk Database` tables. It only reads from Airtable.
+
+```bash
+uv run --env-file=.env -m risk_repository.merge --output-dir output/merge/
+```
+
+It writes `documents.csv` and `risks.csv` with the planned rows, and
+`problems.csv` with anything that needs a person's attention. A paper with a
+blocking problem, such as a risk nobody has classified yet, is not ready to copy.
+Use `--help` to list the available options.
