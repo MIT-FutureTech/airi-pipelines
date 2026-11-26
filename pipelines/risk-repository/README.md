@@ -45,3 +45,16 @@ It writes `documents.csv` and `risks.csv` with the planned rows, and
 `problems.csv` with anything that needs a person's attention. A paper with a
 blocking problem, such as a risk nobody has classified yet, is not ready to copy.
 Use `--help` to list the available options.
+
+Production's existing risks also need restructuring into the same tree, with a
+parent link, a name, and a page for each evidence item. The restructure planner
+works out those fields. It compares evidence with a CSV download of the published
+database's data tab, which has a page per item:
+
+```bash
+uv run --env-file=.env -m risk_repository.restructure --output-dir output/restructure/ \
+  --published-sheet /path/to/published.csv
+```
+
+It writes `rows.csv`, `problems.csv`, and `evidence_differences.csv`, which
+lists the risks whose evidence differs between Airtable and the published copy.
