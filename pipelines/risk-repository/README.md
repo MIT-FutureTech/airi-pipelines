@@ -35,7 +35,7 @@ Use `--help` to list the available options.
 
 Once reviewers have approved a batch of papers' risks and classified them, the
 merge planner works out the rows those papers would add to the production
-`Documents` and `AI Risk Database` tables. It only reads from Airtable.
+`Documents` and `AI Risk Database` tables.
 
 ```bash
 uv run --env-file=.env -m risk_repository.merge --output-dir output/merge/
@@ -58,3 +58,8 @@ uv run --env-file=.env -m risk_repository.restructure --output-dir output/restru
 
 It writes `rows.csv`, `problems.csv`, and `evidence_differences.csv`, which
 lists the risks whose evidence differs between Airtable and the published copy.
+
+Both commands only read from Airtable unless given `--apply-to-base` with the
+ID of the base they read from. Then they also write their plan, provided no
+paper is blocked. Rehearse on a copy of the base first. Restructure the
+existing risks before merging new ones, so the table has one shape throughout.
