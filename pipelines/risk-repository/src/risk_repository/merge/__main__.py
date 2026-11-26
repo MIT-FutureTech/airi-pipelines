@@ -12,12 +12,19 @@ from risk_repository.merge.sources import (
     fetch_screened_papers,
     fetch_staff,
 )
-from toolbox.airtable import AirtableClient
+from risk_repository.merge.taxonomy import fetch_taxonomy
+from risk_repository.merge.write import apply_merge
+from toolbox.airtable import AirtableClient, Table
 from toolbox.log import configure_logging
 
 
 async def main() -> None:
     settings = MergeSettings()
+    if settings.apply_to_base not in (None, settings.airtable_base_id):
+        raise SystemExit(
+            f"--apply-to-base {settings.apply_to_base} does not match the base being "
+            + f"read, {settings.airtable_base_id}"
+        )
     configure_logging(
         level=logging.INFO,
         filepath=settings.log_path,
@@ -47,19 +54,41 @@ async def main() -> None:
         staff = await fetch_staff(
             airtable, base_id=base_id, table_name=settings.staff_table
         )
+        taxonomy = await fetch_taxonomy(
+            airtable,
+            base_id=base_id,
+            causal_table=settings.causal_taxonomy_table,
+            domain_table=settings.domain_taxonomy_table,
+        )
 
-    candidates, problems = candidate_papers(screened, extractions)
-    plans = plan_merge(
-        candidates,
-        risks=risks,
-        reviews=reviews,
-        production_documents=production_documents,
-        staff=staff,
-        staff_aliases=settings.staff_alias,
-    )
-    write_plan(plans, problems, settings.output_dir)
-    print(summarize(plans, problems))
-    print(f"\nWrote the plan to {settings.output_dir}")
+        candidates, problems = candidate_papers(screened, extractions)
+        plans = plan_merge(
+            candidates,
+            risks=risks,
+            reviews=reviews,
+            production_documents=production_documents,
+            staff=staff,
+            staff_aliases=settings.staff_alias,
+        )
+        write_plan(plans, problems, settings.output_dir)
+        print(summarize(plans, problems))
+        print(f"\nWrote the plan to {settings.output_dir}")
+
+        if settings.apply_to_base is not None:
+            await apply_merge(
+                plans,
+                documents=Table(
+                    airtable,
+                    base_id=settings.apply_to_base,
+                    table_name=settings.documents_table,
+                ),
+                risks=Table(
+                    airtable,
+                    base_id=settings.apply_to_base,
+                    table_name=settings.production_risks_table,
+                ),
+                taxonomy=taxonomy,
+            )
 
 
 if __name__ == "__main__":
