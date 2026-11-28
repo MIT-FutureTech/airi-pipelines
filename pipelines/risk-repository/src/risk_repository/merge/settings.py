@@ -101,3 +101,10 @@ class MergeSettings(
             blocked.
         """,
     )
+    ready_only: bool = Field(
+        default=False,
+        description="""
+            With --apply-to-base, write only the ready papers rather than refusing
+            while any paper is blocked
+        """,
+    )

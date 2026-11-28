@@ -61,5 +61,6 @@ lists the risks whose evidence differs between Airtable and the published copy.
 
 Both commands only read from Airtable unless given `--apply-to-base` with the
 ID of the base they read from. Then they also write their plan, provided no
-paper is blocked. Rehearse on a copy of the base first. Restructure the
+paper is blocked. The merge command's `--ready-only` writes the ready papers
+and skips the blocked ones instead. Rehearse on a copy of the base first. Restructure the
 existing risks before merging new ones, so the table has one shape throughout.

@@ -1,7 +1,7 @@
 import asyncio
 import logging
 
-from risk_repository.merge.plan import candidate_papers, plan_merge
+from risk_repository.merge.plan import Problem, candidate_papers, plan_merge
 from risk_repository.merge.report import summarize, write_plan
 from risk_repository.merge.settings import MergeSettings
 from risk_repository.merge.sources import (
@@ -75,9 +75,15 @@ async def main() -> None:
         print(f"\nWrote the plan to {settings.output_dir}")
 
         if settings.apply_to_base is not None:
+            if settings.ready_only:
+                to_write = [plan for plan in plans if not plan.is_blocked]
+                outstanding: list[Problem] = []
+                print(f"Writing only the {len(to_write)} ready papers")
+            else:
+                to_write, outstanding = plans, problems
             await apply_merge(
-                plans,
-                problems,
+                to_write,
+                outstanding,
                 documents=Table(
                     airtable,
                     base_id=settings.apply_to_base,
