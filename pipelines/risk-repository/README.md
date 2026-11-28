@@ -64,3 +64,15 @@ ID of the base they read from. Then they also write their plan, provided no
 paper is blocked. The merge command's `--ready-only` writes the ready papers
 and skips the blocked ones instead. Rehearse on a copy of the base first. Restructure the
 existing risks before merging new ones, so the table has one shape throughout.
+
+## Publishing the database
+
+The export command writes the published database in its v5 shape, as a CSV
+file to import into the Sheet's `v5` tab. It reads production in its tree
+shape, so run it after the restructure.
+
+```bash
+uv run --env-file=.env -m risk_repository.export --output output/risks-v5.csv
+```
+
+Use `--help` to list the available options.
