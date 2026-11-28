@@ -180,6 +180,24 @@ class TestPlanDocuments:
 
         assert [plan.document.paper_id for plan in plans] == [3, 4]
 
+    def test_numbers_ready_papers_before_blocked_ones(self) -> None:
+        ready = risk("01", quick_ref="Zed2025")
+
+        plans = plan_merge(
+            [candidate("Abe2025"), candidate("Zed2025")],
+            risks=[ready],
+            reviews=coded(ready),
+            production_documents=PRODUCTION,
+            staff=STAFF,
+            staff_aliases={"Ada": "Ada Lovelace"},
+        )
+
+        assert [
+            (plan.document.quick_ref, plan.document.paper_id, plan.is_blocked)
+            for plan in plans
+        ] == [("Zed2025", 3, False), ("Abe2025", 4, True)]
+        assert plans[0].risks[0].ev_id == "03.01.00"
+
     def test_converts_bibliographic_details(self) -> None:
         document = plan_one([risk("01")]).document
 

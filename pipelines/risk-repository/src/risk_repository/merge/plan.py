@@ -185,8 +185,10 @@ def plan_merge(
 ) -> list[PaperPlan]:
     """Plan the production rows for each new paper.
 
-    PaperIDs continue from the highest in production, in QuickRef order. A paper an
-    earlier run copied, recognised by its QuickRef and title, keeps its PaperID.
+    PaperIDs continue from the highest in production, ready papers first and blocked
+    ones after, each in the order given, so that copying only the ready papers leaves
+    no gap. A paper an earlier run copied, recognised by its QuickRef and title, keeps
+    its PaperID.
     """
     taken = {document.quick_ref: document for document in production_documents}
     first_new_paper_id = max(document.paper_id for document in taken.values()) + 1
@@ -248,7 +250,12 @@ def plan_merge(
             )
         return plans
 
-    return plan_in_order(candidates)
+    blocked = {
+        plan.document.quick_ref for plan in plan_in_order(candidates) if plan.is_blocked
+    }
+    return plan_in_order(
+        sorted(candidates, key=lambda candidate: candidate.quick_ref in blocked)
+    )
 
 
 def _resolve_aliases(
