@@ -189,7 +189,7 @@ def plan_merge(
     earlier run copied, recognised by its QuickRef and title, keeps its PaperID.
     """
     taken = {document.quick_ref: document for document in production_documents}
-    next_paper_id = max(document.paper_id for document in taken.values()) + 1
+    first_new_paper_id = max(document.paper_id for document in taken.values()) + 1
     staff_ids = {member.name: member.record_id for member in staff}
     staff_ids |= _resolve_aliases(staff_aliases, staff_ids)
     risks_by_paper: dict[str, list[RiskRecord]] = defaultdict(list)
@@ -199,50 +199,56 @@ def plan_merge(
     for review in reviews:
         reviews_by_risk[review.risk_id].append(review)
 
-    plans: list[PaperPlan] = []
-    for candidate in candidates:
-        existing = taken.get(candidate.quick_ref)
-        copied = existing is not None and existing.title == candidate.screening.title
-        if existing is not None and copied:
-            paper_id = existing.paper_id
-        else:
-            paper_id = next_paper_id
-            next_paper_id += 1
-        paper_risks = risks_by_paper[candidate.quick_ref]
-        verdicts = {
-            risk.record_id: human_verdict(reviews_by_risk[risk.record_id])
-            for risk in paper_risks
-        }
-        document, document_problems = _plan_document(
-            candidate,
-            record_id=existing.record_id if existing and copied else None,
-            paper_id=paper_id,
-            risks=paper_risks,
-            staff_ids=staff_ids,
-        )
-        planned, risk_problems = _plan_risks(
-            candidate.quick_ref,
-            paper_id=paper_id,
-            risks=paper_risks,
-            verdicts=verdicts,
-        )
-        if existing is not None and not copied:
-            document_problems.append(
-                Problem(
-                    paper=candidate.quick_ref,
-                    readable_id=None,
-                    kind=ProblemKind.QUICK_REF_TAKEN,
-                    detail=f"Production paper {existing.paper_id} already uses it",
+    def plan_in_order(ordered: Iterable[CandidatePaper]) -> list[PaperPlan]:
+        next_paper_id = first_new_paper_id
+        plans: list[PaperPlan] = []
+        for candidate in ordered:
+            existing = taken.get(candidate.quick_ref)
+            copied = (
+                existing is not None and existing.title == candidate.screening.title
+            )
+            if existing is not None and copied:
+                paper_id = existing.paper_id
+            else:
+                paper_id = next_paper_id
+                next_paper_id += 1
+            paper_risks = risks_by_paper[candidate.quick_ref]
+            verdicts = {
+                risk.record_id: human_verdict(reviews_by_risk[risk.record_id])
+                for risk in paper_risks
+            }
+            document, document_problems = _plan_document(
+                candidate,
+                record_id=existing.record_id if existing and copied else None,
+                paper_id=paper_id,
+                risks=paper_risks,
+                staff_ids=staff_ids,
+            )
+            planned, risk_problems = _plan_risks(
+                candidate.quick_ref,
+                paper_id=paper_id,
+                risks=paper_risks,
+                verdicts=verdicts,
+            )
+            if existing is not None and not copied:
+                document_problems.append(
+                    Problem(
+                        paper=candidate.quick_ref,
+                        readable_id=None,
+                        kind=ProblemKind.QUICK_REF_TAKEN,
+                        detail=f"Production paper {existing.paper_id} already uses it",
+                    )
+                )
+            plans.append(
+                PaperPlan(
+                    document=document,
+                    risks=tuple(planned),
+                    problems=(*document_problems, *risk_problems),
                 )
             )
-        plans.append(
-            PaperPlan(
-                document=document,
-                risks=tuple(planned),
-                problems=(*document_problems, *risk_problems),
-            )
-        )
-    return plans
+        return plans
+
+    return plan_in_order(candidates)
 
 
 def _resolve_aliases(
