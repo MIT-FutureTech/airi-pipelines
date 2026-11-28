@@ -7,7 +7,7 @@ from risk_repository.export.settings import ExportSettings
 from risk_repository.export.sources import (
     fetch_documents,
     fetch_risks,
-    fetch_taxonomy_names,
+    fetch_taxonomy_records,
 )
 from toolbox.airtable import AirtableClient
 from toolbox.log import configure_logging
@@ -29,7 +29,7 @@ async def main() -> None:
         risks = await fetch_risks(
             airtable, base_id=base_id, table_name=settings.risks_table
         )
-        taxonomy = await fetch_taxonomy_names(
+        taxonomy = await fetch_taxonomy_records(
             airtable,
             base_id=base_id,
             causal_table=settings.causal_taxonomy_table,

@@ -2,7 +2,7 @@ import logging
 
 from pydantic import BaseModel, Field
 
-from risk_repository.merge.taxonomy import CausalEntry, DomainEntry
+from risk_repository.merge.taxonomy import CausalEntry
 from toolbox.airtable import AirtableClient, Table
 
 logger = logging.getLogger(__name__)
@@ -50,11 +50,21 @@ class ExportRisk(BaseModel, frozen=True, validate_by_name=True):
     )
 
 
-class TaxonomyNames(BaseModel, frozen=True):
-    """Taxonomy values by record ID: causal values by name, domains by code."""
+class TaxonomyTerm(
+    BaseModel, frozen=True, validate_by_name=True, str_strip_whitespace=True
+):
+    """A domain or subdomain, such as 6.5 Governance failure."""
 
-    causal: dict[str, str]
-    domains: dict[str, str]
+    record_id: str
+    code: str = Field(validation_alias="Code")
+    name: str = Field(validation_alias="Name")
+
+
+class TaxonomyRecords(BaseModel, frozen=True):
+    """The taxonomy records risks link to, by record ID."""
+
+    causal: dict[str, CausalEntry]
+    domains: dict[str, TaxonomyTerm]
 
 
 async def fetch_documents(
@@ -87,26 +97,28 @@ async def fetch_risks(
     return risks
 
 
-async def fetch_taxonomy_names(
+async def fetch_taxonomy_records(
     client: AirtableClient,
     *,
     base_id: str,
     causal_table: str,
     domain_table: str,
-) -> TaxonomyNames:
+) -> TaxonomyRecords:
     causal = Table(client, base_id=base_id, table_name=causal_table)
     domains = Table(client, base_id=base_id, table_name=domain_table)
-    causal_entries = [
-        CausalEntry.model_validate({"record_id": record.id, **record.fields})
-        async for record in causal.iterate(fields=_aliases(CausalEntry))
-    ]
-    domain_entries = [
-        DomainEntry.model_validate({"record_id": record.id, **record.fields})
-        async for record in domains.iterate(fields=_aliases(DomainEntry))
-    ]
-    return TaxonomyNames(
-        causal={entry.record_id: entry.name.strip() for entry in causal_entries},
-        domains={entry.record_id: entry.code.strip() for entry in domain_entries},
+    return TaxonomyRecords(
+        causal={
+            record.id: CausalEntry.model_validate(
+                {"record_id": record.id, **record.fields}
+            )
+            async for record in causal.iterate(fields=_aliases(CausalEntry))
+        },
+        domains={
+            record.id: TaxonomyTerm.model_validate(
+                {"record_id": record.id, **record.fields}
+            )
+            async for record in domains.iterate(fields=_aliases(TaxonomyTerm))
+        },
     )
 
 

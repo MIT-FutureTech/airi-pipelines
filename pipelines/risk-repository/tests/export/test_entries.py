@@ -10,33 +10,45 @@ from risk_repository.export.entries import (
     build_entries,
     write_entries,
 )
-from risk_repository.export.sources import ExportDocument, ExportRisk, TaxonomyNames
+from risk_repository.export.sources import (
+    ExportDocument,
+    ExportRisk,
+    TaxonomyRecords,
+    TaxonomyTerm,
+)
+from risk_repository.merge.taxonomy import CausalEntry
 
-FIXTURE = Path(__file__).parent / "data" / "risks-v5.csv"
+SAMPLE = Path(__file__).parent / "data" / "risks-v5.csv"
 
-TAXONOMY = TaxonomyNames(
+TAXONOMY = TaxonomyRecords(
     causal={
-        "recHuman": "Human",
-        "recAI": "AI",
-        "recEntityOther": "Other",
-        "recIntentional": "Intentional",
-        "recUnintentional": "Unintentional",
-        "recIntentOther": "Other",
-        "recPre": "Pre-deployment",
-        "recPost": "Post-deployment",
+        record_id: CausalEntry(record_id=record_id, name=name, axis=axis)
+        for record_id, name, axis in [
+            ("recHuman", "Human", "Entity"),
+            ("recAI", "AI", "Entity"),
+            ("recEntityOther", "Other", "Entity"),
+            ("recIntentional", "Intentional", "Intent"),
+            ("recUnintentional", "Unintentional", "Intent"),
+            ("recIntentOther", "Other", "Intent"),
+            ("recPre", "Pre-deployment", "Timing"),
+            ("recPost", "Post-deployment", "Timing"),
+        ]
     },
     domains={
-        "rec1": "1",
-        "rec1.1": "1.1",
-        "rec4": "4",
-        "rec4.2": "4.2",
-        "rec6": "6",
-        "rec6.5": "6.5",
-        "rec6.X": "6.X",
-        "rec7": "7",
-        "rec7.4": "7.4",
-        "recX": "X",
-        "recX.1": "X.1",
+        f"rec{code}": TaxonomyTerm(record_id=f"rec{code}", code=code, name=name)
+        for code, name in [
+            ("1", "Discrimination & Toxicity"),
+            ("1.1", "Unfair discrimination and misrepresentation"),
+            ("4", "Malicious Actors & Misuse"),
+            ("4.2", "Cyberattacks weapon development or use and mass harm"),
+            ("6", "Socioeconomic & Environmental"),
+            ("6.5", "Governance failure"),
+            ("6.X", "Socioeconomic & Environmental not elsewhere classified"),
+            ("7", "AI System Safety Failures and Limitations"),
+            ("7.4", "Lack of transparency or interpretability"),
+            ("X", "Domain not coded"),
+            ("X.1", "Subdomain not coded"),
+        ]
     },
 )
 DEEP = ExportDocument(
@@ -211,13 +223,13 @@ def entries_by_id(entries: list[Entry]) -> dict[str, Entry]:
 
 
 class TestBuildEntries:
-    def test_reproduces_the_navigator_fixture(self, tmp_path: Path) -> None:
+    def test_reproduces_the_sample_file(self, tmp_path: Path) -> None:
         shuffled = random.Random(0).sample(FIXTURE_RISKS, len(FIXTURE_RISKS))
         output = tmp_path / "risks.csv"
 
         write_entries(build_entries([TWO_LEVEL, DEEP], shuffled, TAXONOMY), output)
 
-        assert output.read_text() == FIXTURE.read_text()
+        assert output.read_text() == SAMPLE.read_text()
 
     def test_publishes_the_codings_of_a_coded_group(self) -> None:
         group = risk(
@@ -230,20 +242,39 @@ class TestBuildEntries:
         entries = entries_by_id(build_entries([DEEP], [group, leaf], TAXONOMY))
 
         assert entries["80.01.00"].entry_type == EntryType.GROUP
-        assert entries["80.01.00"].subdomain == "6.5 > Governance failure"
+        assert entries["80.01.00"].subdomain_code == "6.5"
         assert not entries["80.01.00"].is_risk
 
-    def test_publishes_an_excluded_risk_with_a_domain_as_that_domain(self) -> None:
-        excluded = risk(
+    def test_reads_a_value_linked_from_another_axis_by_name(self) -> None:
+        misfiled = risk(
             "80.01.00",
-            "Excluded",
-            coding=("recHuman", "recIntentional", "recPost", "rec4", "recX.1"),
+            "Misfiled",
+            coding=("recHuman", "recEntityOther", "recPost", "rec6", "rec6.5"),
         )
 
-        [_, entry] = build_entries([DEEP], [excluded], TAXONOMY)
+        [_, entry] = build_entries([DEEP], [misfiled], TAXONOMY)
 
-        assert entry.domain == "4. Malicious Actors & Misuse"
-        assert entry.subdomain == "4.0 > Malicious use"
+        assert entry.causal_intent == "Other"
+
+    def test_rejects_a_value_from_another_axis(self) -> None:
+        crossed = risk(
+            "80.01.00",
+            "Crossed",
+            coding=("recHuman", "recAI", "recPost", "rec6", "rec6.5"),
+        )
+
+        with pytest.raises(ValueError, match="not an Intent value"):
+            build_entries([DEEP], [crossed], TAXONOMY)
+
+    def test_rejects_a_subdomain_linked_as_a_domain(self) -> None:
+        crossed = risk(
+            "80.01.00",
+            "Crossed",
+            coding=("recHuman", "recIntentional", "recPost", "rec6.5", "rec6.5"),
+        )
+
+        with pytest.raises(ValueError, match=r"6\.5 as its domain"):
+            build_entries([DEEP], [crossed], TAXONOMY)
 
     def test_counts_a_partly_coded_leaf_as_a_risk(self) -> None:
         partial = risk(
@@ -254,6 +285,7 @@ class TestBuildEntries:
 
         assert entry.is_risk
         assert entry.causal_intent is None
+        assert entry.domain_code is None
 
     def test_rejects_a_duplicated_ev_id(self) -> None:
         with pytest.raises(ValueError, match="used by more than one row"):

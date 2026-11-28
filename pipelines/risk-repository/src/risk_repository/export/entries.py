@@ -8,18 +8,18 @@ from typing import TypedDict
 
 from pydantic import BaseModel, TypeAdapter
 
-from risk_repository.export.labels import (
-    UNCLASSIFIED_DOMAIN,
-    UNCLASSIFIED_SUBDOMAIN,
-    CausalAxis,
-    causal_label,
-    domain_label,
-    subdomain_label,
+from risk_repository.export.sources import (
+    ExportDocument,
+    ExportRisk,
+    TaxonomyRecords,
+    TaxonomyTerm,
 )
-from risk_repository.export.sources import ExportDocument, ExportRisk, TaxonomyNames
 from risk_repository.merge.evidence import EvidenceItem
+from risk_repository.merge.taxonomy import ENTITY_AXIS, INTENT_AXIS, TIMING_AXIS
 
 _EVIDENCE_ADAPTER = TypeAdapter(list[EvidenceItem])
+
+NOT_CODED = "Not coded"
 
 
 class EntryType(StrEnum):
@@ -54,8 +54,10 @@ class Entry(BaseModel, frozen=True):
     causal_entity: str | None = None
     causal_intent: str | None = None
     causal_timing: str | None = None
-    domain: str | None = None
-    subdomain: str | None = None
+    domain_code: str | None = None
+    domain_name: str | None = None
+    subdomain_code: str | None = None
+    subdomain_name: str | None = None
 
 
 COLUMNS = list(Entry.model_fields)
@@ -71,8 +73,8 @@ class _Coding(BaseModel, frozen=True):
     entity: str | None
     intent: str | None
     timing: str | None
-    domain: str | None
-    subdomain: str | None
+    domain: TaxonomyTerm | None
+    subdomain: TaxonomyTerm | None
 
     @property
     def is_empty(self) -> bool:
@@ -84,7 +86,7 @@ class _Coding(BaseModel, frozen=True):
 def build_entries(
     documents: Iterable[ExportDocument],
     risks: Iterable[ExportRisk],
-    taxonomy: TaxonomyNames,
+    taxonomy: TaxonomyRecords,
 ) -> list[Entry]:
     """Lay out the published database.
 
@@ -196,7 +198,7 @@ def _risk_entry(
     document: ExportDocument,
     parent_ev_id: str | None,
     is_leaf: bool,
-    taxonomy: TaxonomyNames,
+    taxonomy: TaxonomyRecords,
 ) -> Entry:
     coding = _coding(risk, taxonomy)
     return Entry(
@@ -211,8 +213,10 @@ def _risk_entry(
         causal_entity=coding.entity,
         causal_intent=coding.intent,
         causal_timing=coding.timing,
-        domain=coding.domain,
-        subdomain=coding.subdomain,
+        domain_code=coding.domain.code if coding.domain else None,
+        domain_name=coding.domain.name if coding.domain else None,
+        subdomain_code=coding.subdomain.code if coding.subdomain else None,
+        subdomain_name=coding.subdomain.name if coding.subdomain else None,
         **_document_columns(document),
     )
 
@@ -250,39 +254,54 @@ def _document_columns(document: ExportDocument) -> _DocumentColumns:
     }
 
 
-def _coding(risk: ExportRisk, taxonomy: TaxonomyNames) -> _Coding:
-    """The risk's published coding.
-
-    A risk coded with a domain but no subdomain that fits is published as that
-    domain's `N.X`, whichever way Airtable records it.
-    """
-    domain = _only(risk.domain_ids, risk, "domain")
-    domain_code = taxonomy.domains[domain] if domain else None
-    subdomain = _only(risk.subdomain_ids, risk, "subdomain")
-    subdomain_code = taxonomy.domains[subdomain] if subdomain else None
-    if (
-        subdomain_code == UNCLASSIFIED_SUBDOMAIN
-        and domain_code is not None
-        and domain_code != UNCLASSIFIED_DOMAIN
-    ):
-        subdomain_code = f"{domain_code}.X"
+def _coding(risk: ExportRisk, taxonomy: TaxonomyRecords) -> _Coding:
     return _Coding(
-        entity=_causal(CausalAxis.ENTITY, risk.entity_ids, risk, taxonomy),
-        intent=_causal(CausalAxis.INTENT, risk.intent_ids, risk, taxonomy),
-        timing=_causal(CausalAxis.TIMING, risk.timing_ids, risk, taxonomy),
-        domain=domain_label(domain_code) if domain_code else None,
-        subdomain=subdomain_label(subdomain_code) if subdomain_code else None,
+        entity=_causal(ENTITY_AXIS, risk.entity_ids, risk, taxonomy),
+        intent=_causal(INTENT_AXIS, risk.intent_ids, risk, taxonomy),
+        timing=_causal(TIMING_AXIS, risk.timing_ids, risk, taxonomy),
+        domain=_term(risk.domain_ids, risk, taxonomy, subdomain=False),
+        subdomain=_term(risk.subdomain_ids, risk, taxonomy, subdomain=True),
     )
 
 
 def _causal(
-    axis: CausalAxis,
+    axis: str,
     record_ids: Sequence[str],
     risk: ExportRisk,
-    taxonomy: TaxonomyNames,
+    taxonomy: TaxonomyRecords,
 ) -> str | None:
+    """The name of the risk's value on a causal axis.
+
+    The value is matched by name, since some risks link a value of the same name
+    on another axis.
+    """
     record_id = _only(record_ids, risk, axis)
-    return causal_label(axis, taxonomy.causal[record_id]) if record_id else None
+    if record_id is None:
+        return None
+    name = taxonomy.causal[record_id].name.strip()
+    values = {
+        entry.name.strip() for entry in taxonomy.causal.values() if entry.axis == axis
+    }
+    if name not in values | {NOT_CODED}:
+        raise ValueError(f"{risk.ev_id} has {name!r}, which is not an {axis} value")
+    return name
+
+
+def _term(
+    record_ids: Sequence[str],
+    risk: ExportRisk,
+    taxonomy: TaxonomyRecords,
+    *,
+    subdomain: bool,
+) -> TaxonomyTerm | None:
+    field = "subdomain" if subdomain else "domain"
+    record_id = _only(record_ids, risk, field)
+    if record_id is None:
+        return None
+    term = taxonomy.domains[record_id]
+    if ("." in term.code) != subdomain:
+        raise ValueError(f"{risk.ev_id} has {term.code} as its {field}")
+    return term
 
 
 def _only(record_ids: Sequence[str], risk: ExportRisk, field: str) -> str | None:
