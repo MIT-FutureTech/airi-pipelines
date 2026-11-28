@@ -309,10 +309,37 @@ class TestPlanRisks:
         assert kinds(plan.problems) == [("Doe2025.02", ProblemKind.NOT_A_RISK)]
         assert not plan.is_blocked
 
-    def test_blocks_a_group_left_without_children(self) -> None:
+    def test_leaves_out_a_group_whose_children_were_all_left_out(self) -> None:
+        group, only_child = risk("01"), risk("01.01", parent="01")
+        other = risk("02")
+
+        plan = plan_one(
+            [group, only_child, other], [dismissed(only_child), *coded(other)]
+        )
+
+        assert [(r.ev_id, r.source_readable_id) for r in plan.risks] == [
+            ("03.01.00", "Doe2025.02")
+        ]
+        assert kinds(plan.problems) == [
+            ("Doe2025.01.01", ProblemKind.NOT_A_RISK),
+            ("Doe2025.01", ProblemKind.EMPTIED_GROUP),
+        ]
+        assert not plan.is_blocked
+
+    def test_keeps_a_coded_group_whose_children_were_all_left_out(self) -> None:
         group, only_child = risk("01"), risk("01.01", parent="01")
 
-        plan = plan_one([group, only_child], [dismissed(only_child)])
+        plan = plan_one([group, only_child], [*coded(group), dismissed(only_child)])
+
+        assert [(r.source_readable_id, r.is_leaf, r.coding) for r in plan.risks] == [
+            ("Doe2025.01", True, CODING)
+        ]
+        assert not plan.is_blocked
+
+    def test_blocks_a_kept_group_coded_only_in_part(self) -> None:
+        group, only_child = risk("01"), risk("01.01", parent="01")
+
+        plan = plan_one([group, only_child], [coded(group)[0], dismissed(only_child)])
 
         assert kinds(plan.problems) == [
             ("Doe2025.01.01", ProblemKind.NOT_A_RISK),

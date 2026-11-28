@@ -22,7 +22,13 @@ from risk_repository.merge.sources import (
     ScreenedPaper,
     StaffMember,
 )
-from risk_repository.merge.tree import PlacedNode, TreeNode, ev_id, place_nodes
+from risk_repository.merge.tree import (
+    PlacedNode,
+    TreeNode,
+    emptied_groups,
+    ev_id,
+    place_nodes,
+)
 
 SYSTEMATIC_REVIEW = "Yes"
 UNRESOLVED_REVIEW_STATUS = "needs_discussion"
@@ -45,6 +51,7 @@ class ProblemKind(StrEnum):
     DISAGREEMENT = "reviewers disagree"
     CODED_GROUP = "coded group"
     NOT_A_RISK = "not a risk"
+    EMPTIED_GROUP = "group left empty"
     NO_DESCRIPTION = "no description"
     UNSTRUCTURED_EVIDENCE = "unstructured evidence"
     NO_LINK = "no DOI or URL"
@@ -62,6 +69,7 @@ SEVERITIES = {
     ProblemKind.DISAGREEMENT: Severity.BLOCKING,
     ProblemKind.CODED_GROUP: Severity.BLOCKING,
     ProblemKind.NOT_A_RISK: Severity.WARNING,
+    ProblemKind.EMPTIED_GROUP: Severity.WARNING,
     ProblemKind.NO_DESCRIPTION: Severity.WARNING,
     ProblemKind.UNSTRUCTURED_EVIDENCE: Severity.WARNING,
     ProblemKind.NO_LINK: Severity.WARNING,
@@ -338,7 +346,7 @@ def _plan_risks(
         if verdicts[risk.record_id].not_a_risk and risk.origin != REJECTED_ORIGIN:
             report(risk, ProblemKind.NOT_A_RISK, "Left out of the copy")
 
-    placed = place_nodes(
+    nodes = [
         TreeNode(
             node_id=risk.record_id,
             parent_id=risk.parent_ids[0] if risk.parent_ids else None,
@@ -347,6 +355,23 @@ def _plan_risks(
             or verdicts[risk.record_id].not_a_risk,
         )
         for risk in risks
+    ]
+    emptied = emptied_groups(
+        nodes,
+        keep={
+            risk_id for risk_id, verdict in verdicts.items() if verdict.mode is not None
+        },
+    )
+    for risk in risks:
+        if risk.record_id in emptied:
+            report(
+                risk,
+                ProblemKind.EMPTIED_GROUP,
+                "Left out of the copy, since all its children were",
+            )
+    placed = place_nodes(
+        node.model_copy(update={"excluded": True}) if node.node_id in emptied else node
+        for node in nodes
     )
     ev_ids = {node.node_id: ev_id(paper_id, node.path) for node in placed}
     has_children = {risk.parent_ids[0] for risk in risks if risk.parent_ids}
