@@ -233,7 +233,7 @@ class TestBuildEntries:
         assert entries["80.01.00"].subdomain == "6.5 > Governance failure"
         assert not entries["80.01.00"].is_risk
 
-    def test_takes_the_domain_from_the_subdomain(self) -> None:
+    def test_publishes_an_excluded_risk_with_a_domain_as_that_domain(self) -> None:
         excluded = risk(
             "80.01.00",
             "Excluded",
@@ -242,8 +242,8 @@ class TestBuildEntries:
 
         [_, entry] = build_entries([DEEP], [excluded], TAXONOMY)
 
-        assert entry.domain is None
-        assert entry.subdomain == "X.1 > Excluded"
+        assert entry.domain == "4. Malicious Actors & Misuse"
+        assert entry.subdomain == "4.0 > Malicious use"
 
     def test_counts_a_partly_coded_leaf_as_a_risk(self) -> None:
         partial = risk(

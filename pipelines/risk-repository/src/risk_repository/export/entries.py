@@ -9,6 +9,8 @@ from typing import TypedDict
 from pydantic import BaseModel, TypeAdapter
 
 from risk_repository.export.labels import (
+    UNCLASSIFIED_DOMAIN,
+    UNCLASSIFIED_SUBDOMAIN,
     CausalAxis,
     causal_label,
     domain_label,
@@ -251,17 +253,19 @@ def _document_columns(document: ExportDocument) -> _DocumentColumns:
 def _coding(risk: ExportRisk, taxonomy: TaxonomyNames) -> _Coding:
     """The risk's published coding.
 
-    The domain follows the subdomain where there is one, so a risk outside the
-    domain taxonomy publishes no domain even if it links to one.
+    A risk coded with a domain but no subdomain that fits is published as that
+    domain's `N.X`, whichever way Airtable records it.
     """
+    domain = _only(risk.domain_ids, risk, "domain")
+    domain_code = taxonomy.domains[domain] if domain else None
     subdomain = _only(risk.subdomain_ids, risk, "subdomain")
     subdomain_code = taxonomy.domains[subdomain] if subdomain else None
-    domain = _only(risk.domain_ids, risk, "domain")
-    domain_code = (
-        subdomain_code.split(".")[0]
-        if subdomain_code
-        else (taxonomy.domains[domain] if domain else None)
-    )
+    if (
+        subdomain_code == UNCLASSIFIED_SUBDOMAIN
+        and domain_code is not None
+        and domain_code != UNCLASSIFIED_DOMAIN
+    ):
+        subdomain_code = f"{domain_code}.X"
     return _Coding(
         entity=_causal(CausalAxis.ENTITY, risk.entity_ids, risk, taxonomy),
         intent=_causal(CausalAxis.INTENT, risk.intent_ids, risk, taxonomy),

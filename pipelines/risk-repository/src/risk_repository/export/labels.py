@@ -41,6 +41,7 @@ DOMAIN_LABELS = {
 }
 
 UNCLASSIFIED_DOMAIN = "X"
+UNCLASSIFIED_SUBDOMAIN = "X.1"
 
 SUBDOMAIN_LABELS = {
     "1.1": "1.1 > Unfair discrimination and misrepresentation",
