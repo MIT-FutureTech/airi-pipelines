@@ -1,4 +1,4 @@
-from collections.abc import Iterable, Mapping
+from collections.abc import Container, Iterable, Mapping
 
 from pydantic import BaseModel
 
@@ -27,6 +27,34 @@ class PlacedNode(BaseModel, frozen=True):
     parent_id: str | None
     path: tuple[int, ...]
     is_leaf: bool
+
+
+def emptied_groups(nodes: Iterable[TreeNode], *, keep: Container[str]) -> set[str]:
+    """The IDs of groups whose children are all excluded, except those in `keep`.
+
+    A group counts as emptied when its children are excluded or emptied themselves.
+    """
+    listed = list(nodes)
+    children: dict[str, list[str]] = {}
+    for node in listed:
+        if node.parent_id is not None:
+            children.setdefault(node.parent_id, []).append(node.node_id)
+    gone = {node.node_id for node in listed if node.excluded}
+    emptied: set[str] = set()
+    changed = True
+    while changed:
+        changed = False
+        for node in listed:
+            if (
+                node.node_id in children
+                and node.node_id not in gone
+                and node.node_id not in keep
+                and all(child in gone for child in children[node.node_id])
+            ):
+                gone.add(node.node_id)
+                emptied.add(node.node_id)
+                changed = True
+    return emptied
 
 
 def place_nodes(nodes: Iterable[TreeNode]) -> list[PlacedNode]:

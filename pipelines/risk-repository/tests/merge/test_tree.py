@@ -1,6 +1,12 @@
 import pytest
 
-from risk_repository.merge.tree import PlacedNode, TreeNode, ev_id, place_nodes
+from risk_repository.merge.tree import (
+    PlacedNode,
+    TreeNode,
+    emptied_groups,
+    ev_id,
+    place_nodes,
+)
 
 
 def node(
@@ -19,6 +25,42 @@ def node(
 
 def paths(placed: list[PlacedNode]) -> dict[str, tuple[int, ...]]:
     return {node.node_id: node.path for node in placed}
+
+
+class TestEmptiedGroups:
+    def test_finds_a_group_whose_children_are_all_excluded(self) -> None:
+        nodes = [
+            node("a", None, 1),
+            node("a1", "a", 1, 1, excluded=True),
+            node("a2", "a", 1, 2, excluded=True),
+            node("b", None, 2),
+            node("b1", "b", 2, 1, excluded=True),
+            node("b2", "b", 2, 2),
+        ]
+
+        assert emptied_groups(nodes, keep=set()) == {"a"}
+
+    def test_finds_a_group_emptied_by_its_own_emptied_groups(self) -> None:
+        nodes = [
+            node("a", None, 1),
+            node("a1", "a", 1, 1),
+            node("a11", "a1", 1, 1, 1, excluded=True),
+            node("a2", "a", 1, 2, excluded=True),
+        ]
+
+        assert emptied_groups(nodes, keep=set()) == {"a", "a1"}
+
+    def test_spares_a_group_it_is_told_to_keep(self) -> None:
+        nodes = [
+            node("a", None, 1),
+            node("a1", "a", 1, 1),
+            node("a11", "a1", 1, 1, 1, excluded=True),
+        ]
+
+        assert emptied_groups(nodes, keep={"a1"}) == set()
+
+    def test_ignores_leaves(self) -> None:
+        assert emptied_groups([node("a", None, 1)], keep=set()) == set()
 
 
 class TestPlaceNodes:
