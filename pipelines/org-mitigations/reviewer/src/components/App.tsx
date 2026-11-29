@@ -21,7 +21,7 @@ import {
   cellKey,
   type Direction,
   mitigationsByCell,
-  nextCodeWithMitigations,
+  nextCompanyWithMitigations,
   quotesByMitigation,
 } from "@/lib/cells";
 import {
@@ -31,7 +31,7 @@ import {
   TAXONOMY_LABELS,
 } from "@/lib/codes";
 import { emptyJudgement } from "@/lib/judgements";
-import type { Code, Taxonomy } from "@/lib/types";
+import type { Company, Taxonomy } from "@/lib/types";
 import { useJudgements } from "@/lib/useJudgements";
 
 export function App() {
@@ -65,29 +65,28 @@ function Reviewer() {
   );
   useHotkeys([["Escape", () => setSelection(null)]], ["TEXTAREA"]);
 
-  const codes = groups.flatMap((group) => group.codes);
   const neighbour = (direction: Direction) =>
     selection &&
-    nextCodeWithMitigations(
-      codes,
+    nextCompanyWithMitigations(
+      bundle.companies,
       cells,
       selection.company.company_id,
       selection.code.record_id,
       direction,
     );
-  const selectCode = (code: Code) => {
+  const selectCompany = (company: Company) => {
     if (selection === null) {
       return;
     }
     const mitigations = cells.get(
-      cellKey(selection.company.company_id, code.record_id),
+      cellKey(company.company_id, selection.code.record_id),
     );
     if (mitigations === undefined) {
       throw new Error(
-        `${selection.company.name} has no ${code.key} mitigations`,
+        `${company.name} has no ${selection.code.key} mitigations`,
       );
     }
-    setSelection({ company: selection.company, code, mitigations });
+    setSelection({ company, code: selection.code, mitigations });
   };
 
   const selectedKey =
@@ -153,9 +152,9 @@ function Reviewer() {
               )
             }
             saveStatus={saveStatuses.get(selectedKey) ?? null}
-            previousCode={neighbour("previous")}
-            nextCode={neighbour("next")}
-            onSelectCode={selectCode}
+            previousCompany={neighbour("previous")}
+            nextCompany={neighbour("next")}
+            onSelectCompany={selectCompany}
             onJudgementChange={change}
             onJudgementSave={(judgement) =>
               save(judgement, selection.company.name, selection.code.key)

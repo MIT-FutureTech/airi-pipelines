@@ -59,21 +59,23 @@ function codeRecordIds(mitigation: Mitigation, taxonomy: Taxonomy): string[] {
 
 export type Direction = "previous" | "next";
 
-export function nextCodeWithMitigations(
-  codes: Code[],
+export function nextCompanyWithMitigations(
+  companies: Company[],
   cells: Map<string, Mitigation[]>,
   companyId: string,
   codeRecordId: string,
   direction: Direction,
-): Code | null {
-  const index = codes.findIndex((code) => code.record_id === codeRecordId);
+): Company | null {
+  const index = companies.findIndex(
+    (company) => company.company_id === companyId,
+  );
   if (index === -1) {
-    throw new Error(`Code ${codeRecordId} isn't in this taxonomy`);
+    throw new Error(`Unknown company ${companyId}`);
   }
   const step = direction === "next" ? 1 : -1;
-  for (let at = index + step; at >= 0 && at < codes.length; at += step) {
-    if (cells.has(cellKey(companyId, codes[at].record_id))) {
-      return codes[at];
+  for (let at = index + step; at >= 0 && at < companies.length; at += step) {
+    if (cells.has(cellKey(companies[at].company_id, codeRecordId))) {
+      return companies[at];
     }
   }
   return null;

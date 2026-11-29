@@ -25,7 +25,7 @@ import type { Decision, Judgement } from "@shared/judgements";
 import { useRef } from "react";
 import { DecisionControls } from "@/components/DecisionControls";
 import { type CellSelection, cellQuotes } from "@/lib/cells";
-import { fullLabel, shortLabel } from "@/lib/codes";
+import { fullLabel } from "@/lib/codes";
 import { formatDate } from "@/lib/dates";
 import { highlightWindow } from "@/lib/highlight";
 import {
@@ -36,7 +36,13 @@ import {
 } from "@/lib/quotes";
 import type { SaveStatus } from "@/lib/saving";
 import { STRENGTH_COLORS, STRENGTH_LABELS } from "@/lib/strength";
-import type { Code, CompanyDocument, Excerpt, Quote, Span } from "@/lib/types";
+import type {
+  Company,
+  CompanyDocument,
+  Excerpt,
+  Quote,
+  Span,
+} from "@/lib/types";
 
 const CONTEXT_CHARACTERS = 300;
 const QUOTE_SHORTCUTS = 9;
@@ -55,9 +61,9 @@ interface EvidencePanelProps {
   excerpts: Map<string, Excerpt>;
   judgement: Judgement;
   saveStatus: SaveStatus | null;
-  previousCode: Code | null;
-  nextCode: Code | null;
-  onSelectCode: (code: Code) => void;
+  previousCompany: Company | null;
+  nextCompany: Company | null;
+  onSelectCompany: (company: Company) => void;
   onJudgementChange: (judgement: Judgement) => void;
   onJudgementSave: (judgement: Judgement) => void;
   onClose: () => void;
@@ -70,9 +76,9 @@ export function EvidencePanel({
   excerpts,
   judgement,
   saveStatus,
-  previousCode,
-  nextCode,
-  onSelectCode,
+  previousCompany,
+  nextCompany,
+  onSelectCompany,
   onJudgementChange,
   onJudgementSave,
   onClose,
@@ -96,9 +102,9 @@ export function EvidencePanel({
   const decide = (decision: Decision) => {
     onJudgementSave({ ...judgement, decision });
   };
-  const step = (code: Code | null) => {
-    if (code !== null) {
-      onSelectCode(code);
+  const step = (company: Company | null) => {
+    if (company !== null) {
+      onSelectCompany(company);
     }
   };
   const tickShortcuts = ordered
@@ -109,16 +115,16 @@ export function EvidencePanel({
       ["y", () => decide("yes")],
       ["n", () => decide("no")],
       ["u", () => decide("unsure")],
-      ["j", () => step(nextCode)],
-      ["k", () => step(previousCode)],
+      ["j", () => step(nextCompany)],
+      ["k", () => step(previousCompany)],
       ["c", () => commentRef.current?.focus()],
       ...tickShortcuts,
     ],
     ["TEXTAREA"],
   );
   useHotkeys([
-    ["ArrowRight", () => step(nextCode)],
-    ["ArrowLeft", () => step(previousCode)],
+    ["ArrowRight", () => step(nextCompany)],
+    ["ArrowLeft", () => step(previousCompany)],
   ]);
   const heading = (
     <>
@@ -137,10 +143,14 @@ export function EvidencePanel({
     <Group justify="space-between" wrap="nowrap">
       <StepButton
         label="Previous"
-        code={previousCode}
-        onSelect={onSelectCode}
+        company={previousCompany}
+        onSelect={onSelectCompany}
       />
-      <StepButton label="Next" code={nextCode} onSelect={onSelectCode} />
+      <StepButton
+        label="Next"
+        company={nextCompany}
+        onSelect={onSelectCompany}
+      />
     </Group>
   );
   const quoteList = (
@@ -210,25 +220,25 @@ export function EvidencePanel({
 
 interface StepButtonProps {
   label: string;
-  code: Code | null;
-  onSelect: (code: Code) => void;
+  company: Company | null;
+  onSelect: (company: Company) => void;
 }
 
-function StepButton({ label, code, onSelect }: StepButtonProps) {
+function StepButton({ label, company, onSelect }: StepButtonProps) {
   return (
     <Button
       variant="default"
       h="auto"
       py={6}
-      disabled={code === null}
+      disabled={company === null}
       styles={{ label: { whiteSpace: "normal" } }}
       onClick={() => {
-        if (code !== null) {
-          onSelect(code);
+        if (company !== null) {
+          onSelect(company);
         }
       }}
     >
-      {code === null ? label : `${label}: ${shortLabel(code)}`}
+      {company === null ? label : `${label}: ${company.name}`}
     </Button>
   );
 }

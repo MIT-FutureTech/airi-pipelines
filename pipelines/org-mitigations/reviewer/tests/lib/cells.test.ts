@@ -3,10 +3,10 @@ import {
   cellKey,
   cellQuotes,
   mitigationsByCell,
-  nextCodeWithMitigations,
+  nextCompanyWithMitigations,
   quotesByMitigation,
 } from "@/lib/cells";
-import type { Code, Mitigation, Quote } from "@/lib/types";
+import type { Company, Mitigation, Quote } from "@/lib/types";
 
 function mitigation(
   recordId: string,
@@ -94,50 +94,74 @@ describe("cellQuotes", () => {
   });
 });
 
-describe("nextCodeWithMitigations", () => {
-  function code(recordId: string): Code {
-    return {
-      record_id: recordId,
-      key: `Domain ${recordId}`,
-      taxonomy: "Domain",
-      code: recordId,
-      name: `Domain ${recordId}`,
-      short_name: null,
-      group: null,
-      order: 1,
-      definition: "...",
-      details: null,
-    };
+describe("nextCompanyWithMitigations", () => {
+  function company(companyId: string): Company {
+    return { company_id: companyId, name: companyId, sector: "Banking" };
   }
 
-  const codes = [code("recA"), code("recB"), code("recC"), code("recD")];
+  const companies = [
+    company("recA"),
+    company("recB"),
+    company("recC"),
+    company("recD"),
+  ];
   const cells = new Map([
-    [cellKey("recBank", "recA"), [BANK_FIRST]],
-    [cellKey("recBank", "recC"), [BANK_FIRST]],
-    [cellKey("recRetail", "recB"), [RETAIL]],
+    [cellKey("recA", "recModelCards"), [BANK_FIRST]],
+    [cellKey("recC", "recModelCards"), [BANK_FIRST]],
+    [cellKey("recB", "recRedTeaming"), [RETAIL]],
   ]);
 
-  it("skips codes the company has no mitigations for", () => {
+  it("skips companies with no mitigations for the code", () => {
     expect(
-      nextCodeWithMitigations(codes, cells, "recBank", "recA", "next"),
-    ).toBe(codes[2]);
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recA",
+        "recModelCards",
+        "next",
+      ),
+    ).toBe(companies[2]);
     expect(
-      nextCodeWithMitigations(codes, cells, "recBank", "recC", "previous"),
-    ).toBe(codes[0]);
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recC",
+        "recModelCards",
+        "previous",
+      ),
+    ).toBe(companies[0]);
   });
 
-  it("finds nothing past the company's last code", () => {
+  it("finds nothing past the code's last company", () => {
     expect(
-      nextCodeWithMitigations(codes, cells, "recBank", "recC", "next"),
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recC",
+        "recModelCards",
+        "next",
+      ),
     ).toBeNull();
     expect(
-      nextCodeWithMitigations(codes, cells, "recBank", "recA", "previous"),
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recA",
+        "recModelCards",
+        "previous",
+      ),
     ).toBeNull();
   });
 
-  it("rejects a code from another taxonomy", () => {
+  it("rejects an unknown company", () => {
     expect(() =>
-      nextCodeWithMitigations(codes, cells, "recBank", "recZ", "next"),
-    ).toThrow("Code recZ isn't in this taxonomy");
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recZ",
+        "recModelCards",
+        "next",
+      ),
+    ).toThrow("Unknown company recZ");
   });
 });
