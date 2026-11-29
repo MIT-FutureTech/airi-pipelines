@@ -110,8 +110,8 @@ function Reviewer() {
             <ShortcutsHelp />
           </Group>
           <Text>
-            Click a shaded cell to see the mitigations and quotes behind it,
-            then record your judgement.
+            Click a shaded cell to see the quotes behind it, then record your
+            judgement.
           </Text>
           <StrengthLegend />
           <SegmentedControl

@@ -3,6 +3,7 @@ import type { Decision, Judgement } from "@shared/judgements";
 import { type CellSelection, cellKey, cellQuotes } from "@/lib/cells";
 import { type CodeGroup, fullLabel, shortLabel } from "@/lib/codes";
 import { DECISION_LABELS, DECISION_MARKS } from "@/lib/judgements";
+import { distinctQuotes } from "@/lib/quotes";
 import { STRENGTH_COLORS, strongest } from "@/lib/strength";
 import type { Code, Company, Mitigation, Quote } from "@/lib/types";
 
@@ -115,10 +116,8 @@ function GridCell({
     return <Table.Td />;
   }
   const strength = strongest(quotes);
-  const count =
-    mitigations.length === 1
-      ? "1 mitigation"
-      : `${mitigations.length} mitigations`;
+  const quoteCount = distinctQuotes(quotes).length;
+  const count = quoteCount === 1 ? "1 quote" : `${quoteCount} quotes`;
   const decided =
     decision === null ? "undecided" : `decided ${DECISION_LABELS[decision]}`;
   return (
@@ -139,8 +138,8 @@ function GridCell({
         onClick={() => onSelect(mitigations)}
       >
         {decision === null
-          ? mitigations.length
-          : `${mitigations.length} ${DECISION_MARKS[decision]}`}
+          ? quoteCount
+          : `${quoteCount} ${DECISION_MARKS[decision]}`}
       </UnstyledButton>
     </Table.Td>
   );
