@@ -24,23 +24,12 @@ import {
   STRENGTH_COLORS,
   STRENGTH_LABELS,
   sortByStrength,
-  sortByStrongestQuote,
 } from "@/lib/strength";
-import type {
-  Code,
-  CompanyDocument,
-  Excerpt,
-  Mitigation,
-  Quote,
-  Span,
-} from "@/lib/types";
+import type { Code, CompanyDocument, Excerpt, Quote, Span } from "@/lib/types";
 
 const CONTEXT_CHARACTERS = 300;
 const CONTEXT_BORDER = {
   borderLeft: "3px solid var(--mantine-color-default-border)",
-};
-const QUOTE_BORDER = {
-  borderTop: "1px solid var(--mantine-color-default-border)",
 };
 const FOOTER_BORDER = {
   borderTop: "1px solid var(--mantine-color-default-border)",
@@ -76,8 +65,7 @@ export function EvidencePanel({
   onClose,
 }: EvidencePanelProps) {
   const { company, code, mitigations } = selection;
-  const quoteCount = cellQuotes(mitigations, quotes).length;
-  const ordered = sortByStrongestQuote(mitigations, quotes);
+  const ordered = sortByStrength(cellQuotes(mitigations, quotes));
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const decide = (decision: Decision) => {
     onJudgementSave({ ...judgement, decision });
@@ -114,9 +102,7 @@ export function EvidencePanel({
             <CloseButton aria-label="Close evidence" onClick={onClose} />
           </Group>
           <Text>{code.definition}</Text>
-          <Text fw={600}>
-            {`${formatMitigationCount(mitigations.length)}, ${formatQuoteCount(quoteCount)}`}
-          </Text>
+          <Text fw={600}>{formatQuoteCount(ordered.length)}</Text>
           <Group justify="space-between" wrap="nowrap">
             <StepButton
               label="Previous"
@@ -129,11 +115,10 @@ export function EvidencePanel({
       </AppShell.Section>
       <AppShell.Section grow component={ScrollArea} mt="md">
         <Stack gap="md">
-          {ordered.map((mitigation) => (
-            <MitigationCard
-              key={mitigation.record_id}
-              mitigation={mitigation}
-              quotes={cellQuotes([mitigation], quotes)}
+          {ordered.map((quote) => (
+            <QuoteBlock
+              key={quote.evidence_id}
+              quote={quote}
               documents={documents}
               excerpts={excerpts}
             />
@@ -193,36 +178,6 @@ function SaveStatusText({ status }: { status: SaveStatus }) {
   );
 }
 
-interface MitigationCardProps {
-  mitigation: Mitigation;
-  quotes: Quote[];
-  documents: Map<string, CompanyDocument>;
-  excerpts: Map<string, Excerpt>;
-}
-
-function MitigationCard({
-  mitigation,
-  quotes,
-  documents,
-  excerpts,
-}: MitigationCardProps) {
-  return (
-    <Paper withBorder p="sm">
-      <Stack gap="sm">
-        <Text fw={600}>{mitigation.name}</Text>
-        {sortByStrength(quotes).map((quote) => (
-          <QuoteBlock
-            key={quote.evidence_id}
-            quote={quote}
-            documents={documents}
-            excerpts={excerpts}
-          />
-        ))}
-      </Stack>
-    </Paper>
-  );
-}
-
 interface QuoteBlockProps {
   quote: Quote;
   documents: Map<string, CompanyDocument>;
@@ -240,34 +195,36 @@ function QuoteBlock({ quote, documents, excerpts }: QuoteBlockProps) {
     throw new Error(`Quote refers to unknown excerpt ${quote.excerpt_id}`);
   }
   return (
-    <Stack gap="xs" pt="sm" style={QUOTE_BORDER}>
-      <Group justify="space-between" align="flex-start" wrap="nowrap">
-        <Text>
-          <Anchor
-            href={source.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            inherit
+    <Paper withBorder p="sm">
+      <Stack gap="xs">
+        <Group justify="space-between" align="flex-start" wrap="nowrap">
+          <Text>
+            <Anchor
+              href={source.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              inherit
+            >
+              {source.title}
+            </Anchor>
+            {`, ${source.doc_type}, ${formatDate(source.date, source.date_precision)}`}
+          </Text>
+          <Text
+            px="xs"
+            style={{ ...STRENGTH_COLORS[quote.strength], borderRadius: 4 }}
           >
-            {source.title}
-          </Anchor>
-          {`, ${source.doc_type}, ${formatDate(source.date, source.date_precision)}`}
-        </Text>
-        <Text
-          px="xs"
-          style={{ ...STRENGTH_COLORS[quote.strength], borderRadius: 4 }}
-        >
-          {STRENGTH_LABELS[quote.strength]}
-        </Text>
-      </Group>
-      <Text>{`“${quote.quote}”`}</Text>
-      <Anchor component="button" type="button" ta="left" onClick={toggle}>
-        {isExpanded ? "Hide context" : "Show context"}
-      </Anchor>
-      {isExpanded && (
-        <ExcerptContext excerpt={excerpt} location={quote.location} />
-      )}
-    </Stack>
+            {STRENGTH_LABELS[quote.strength]}
+          </Text>
+        </Group>
+        <Text>{`“${quote.quote}”`}</Text>
+        <Anchor component="button" type="button" ta="left" onClick={toggle}>
+          {isExpanded ? "Hide context" : "Show context"}
+        </Anchor>
+        {isExpanded && (
+          <ExcerptContext excerpt={excerpt} location={quote.location} />
+        )}
+      </Stack>
+    </Paper>
   );
 }
 
@@ -318,10 +275,6 @@ function ExcerptContext({ excerpt, location }: ExcerptContextProps) {
 function PassageIds({ excerpt }: { excerpt: Excerpt }) {
   const label = excerpt.passage_ids.length === 1 ? "Passage" : "Passages";
   return <Text>{`${label}: ${excerpt.passage_ids.join(", ")}`}</Text>;
-}
-
-function formatMitigationCount(count: number): string {
-  return count === 1 ? "1 mitigation" : `${count} mitigations`;
 }
 
 function formatQuoteCount(count: number): string {
