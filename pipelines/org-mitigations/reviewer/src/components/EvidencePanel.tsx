@@ -40,6 +40,7 @@ import type { Code, CompanyDocument, Excerpt, Quote, Span } from "@/lib/types";
 
 const CONTEXT_CHARACTERS = 300;
 const QUOTE_SHORTCUTS = 9;
+const PINNED_MIN_HEIGHT = "500px";
 const CONTEXT_BORDER = {
   borderLeft: "3px solid var(--mantine-color-default-border)",
 };
@@ -81,7 +82,7 @@ export function EvidencePanel({
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const theme = useMantineTheme();
   const hasRoomToPin = useMediaQuery(
-    `(min-width: ${theme.breakpoints.sm})`,
+    `(min-width: ${theme.breakpoints.sm}) and (min-height: ${PINNED_MIN_HEIGHT})`,
     true,
     { getInitialValueInEffect: false },
   );
@@ -169,8 +170,8 @@ export function EvidencePanel({
       {saveStatus !== null && <SaveStatusText status={saveStatus} />}
     </>
   );
-  // A phone has too little height to pin the heading and decision around the
-  // quotes, so there the panel scrolls as one.
+  // Pinning the heading and decision around the quotes leaves them too little
+  // room on a phone, held either way up, so there the panel scrolls as one.
   if (!hasRoomToPin) {
     return (
       <AppShell.Section grow component={ScrollArea}>
