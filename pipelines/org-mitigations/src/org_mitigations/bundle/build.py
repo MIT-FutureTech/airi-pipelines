@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 
 class BundleQuote(BaseModel):
+    record_id: str
     evidence_id: str
     mitigation_record_id: str
     document_id: str
@@ -126,6 +127,7 @@ def _bundle_quote(
             + f" but its passages are from {excerpt.document_id}"
         )
     return BundleQuote(
+        record_id=quote.record_id,
         evidence_id=quote.evidence_id,
         mitigation_record_id=quote.mitigation_record_id,
         document_id=document_id,
