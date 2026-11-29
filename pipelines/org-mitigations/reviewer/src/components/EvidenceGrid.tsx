@@ -1,11 +1,22 @@
 import { Stack, Table, Text, Tooltip, UnstyledButton } from "@mantine/core";
 import type { Decision, Judgement } from "@shared/judgements";
+import type { CSSProperties } from "react";
 import { type CellSelection, cellKey, cellQuotes } from "@/lib/cells";
 import { type CodeGroup, fullLabel, shortLabel } from "@/lib/codes";
 import { DECISION_LABELS, DECISION_MARKS } from "@/lib/judgements";
 import { distinctQuotes } from "@/lib/quotes";
 import { STRENGTH_COLORS, strongest } from "@/lib/strength";
 import type { Code, Company, Mitigation, Quote } from "@/lib/types";
+
+// Collapsed table borders don't move with a sticky cell, so the column draws
+// its own edge.
+const COMPANY_COLUMN: CSSProperties = {
+  position: "sticky",
+  left: 0,
+  zIndex: 1,
+  backgroundColor: "var(--mantine-color-body)",
+  boxShadow: "inset -1px 0 0 var(--table-border-color)",
+};
 
 interface EvidenceGridProps {
   companies: Company[];
@@ -34,7 +45,9 @@ export function EvidenceGrid({
         <Table.Thead>
           {isGrouped && (
             <Table.Tr>
-              <Table.Th rowSpan={2}>Company</Table.Th>
+              <Table.Th rowSpan={2} style={COMPANY_COLUMN}>
+                Company
+              </Table.Th>
               {groups.map((group) => (
                 <Table.Th
                   key={group.codes[0].record_id}
@@ -47,7 +60,7 @@ export function EvidenceGrid({
             </Table.Tr>
           )}
           <Table.Tr>
-            {!isGrouped && <Table.Th>Company</Table.Th>}
+            {!isGrouped && <Table.Th style={COMPANY_COLUMN}>Company</Table.Th>}
             {codes.map((code) => (
               <Tooltip
                 key={code.record_id}
@@ -63,7 +76,9 @@ export function EvidenceGrid({
         <Table.Tbody>
           {companies.map((company) => (
             <Table.Tr key={company.company_id}>
-              <Table.Th scope="row">{company.name}</Table.Th>
+              <Table.Th scope="row" style={COMPANY_COLUMN}>
+                {company.name}
+              </Table.Th>
               {codes.map((code) => {
                 const key = cellKey(company.company_id, code.record_id);
                 const mitigations = cells.get(key);
