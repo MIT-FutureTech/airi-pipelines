@@ -30,7 +30,12 @@ describe("distinctQuotes", () => {
     };
 
     expect(distinctQuotes([stated, described])).toEqual([
-      { shown: described, strength: "described", copies: [described, stated] },
+      {
+        shown: described,
+        strength: "described",
+        documentIds: ["Bank_001"],
+        copies: [described, stated],
+      },
     ]);
   });
 
@@ -47,7 +52,12 @@ describe("distinctQuotes", () => {
     );
 
     expect(distinctQuotes([short, long])).toEqual([
-      { shown: long, strength: "described", copies: [long, short] },
+      {
+        shown: long,
+        strength: "described",
+        documentIds: ["Bank_001"],
+        copies: [long, short],
+      },
     ]);
   });
 
@@ -64,11 +74,16 @@ describe("distinctQuotes", () => {
     );
 
     expect(distinctQuotes([spaced, joined])).toEqual([
-      { shown: spaced, strength: "stated", copies: [spaced, joined] },
+      {
+        shown: spaced,
+        strength: "stated",
+        documentIds: ["Bank_001"],
+        copies: [spaced, joined],
+      },
     ]);
   });
 
-  it("keeps the same words from different documents apart", () => {
+  it("shows the same words from different documents once, with each document", () => {
     const first = quote("Bank__2.2__1.1", "We test our models.", "stated");
     const second = {
       ...quote("Bank__2.2__1.2", "We test our models.", "stated"),
@@ -77,8 +92,26 @@ describe("distinctQuotes", () => {
     };
 
     expect(distinctQuotes([first, second])).toEqual([
-      { shown: first, strength: "stated", copies: [first] },
-      { shown: second, strength: "stated", copies: [second] },
+      {
+        shown: first,
+        strength: "stated",
+        documentIds: ["Bank_001", "Bank_002"],
+        copies: [first, second],
+      },
+    ]);
+  });
+
+  it("keeps a shorter quote from another document apart", () => {
+    const long = quote("Bank__2.2__1.1", "We test our models often.", "stated");
+    const short = {
+      ...quote("Bank__2.2__1.2", "We test our models.", "stated"),
+      document_id: "Bank_002",
+      excerpt_id: "Bank_002_excerpt1",
+    };
+
+    expect(distinctQuotes([long, short]).map(({ shown }) => shown)).toEqual([
+      long,
+      short,
     ]);
   });
 
@@ -98,6 +131,7 @@ describe("ticking a quote", () => {
   const repeated: DistinctQuote = {
     shown: first,
     strength: "stated",
+    documentIds: ["Bank_001"],
     copies: [first, copy],
   };
 

@@ -216,10 +216,13 @@ function QuoteBlock({
 }: QuoteBlockProps) {
   const [isExpanded, { toggle }] = useDisclosure(false);
   const { shown, strength } = quote;
-  const source = documents.get(shown.document_id);
-  if (source === undefined) {
-    throw new Error(`Quote refers to unknown document ${shown.document_id}`);
-  }
+  const sources = quote.documentIds.map((documentId) => {
+    const source = documents.get(documentId);
+    if (source === undefined) {
+      throw new Error(`Quote refers to unknown document ${documentId}`);
+    }
+    return source;
+  });
   const excerpt = excerpts.get(shown.excerpt_id);
   if (excerpt === undefined) {
     throw new Error(`Quote refers to unknown excerpt ${shown.excerpt_id}`);
@@ -228,17 +231,21 @@ function QuoteBlock({
     <Paper withBorder p="sm">
       <Stack gap="xs">
         <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <Text>
-            <Anchor
-              href={source.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              inherit
-            >
-              {source.title}
-            </Anchor>
-            {`, ${source.doc_type}, ${formatDate(source.date, source.date_precision)}`}
-          </Text>
+          <Stack gap={4}>
+            {sources.map((source) => (
+              <Text key={source.document_id}>
+                <Anchor
+                  href={source.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  inherit
+                >
+                  {source.title}
+                </Anchor>
+                {`, ${source.doc_type}, ${formatDate(source.date, source.date_precision)}`}
+              </Text>
+            ))}
+          </Stack>
           <Text
             px="xs"
             style={{ ...STRENGTH_COLORS[strength], borderRadius: 4 }}

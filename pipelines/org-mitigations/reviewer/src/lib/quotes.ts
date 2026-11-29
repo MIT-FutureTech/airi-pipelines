@@ -2,10 +2,12 @@ import { STRENGTHS, sortByStrength, strongest } from "@/lib/strength";
 import type { Quote, Strength } from "@/lib/types";
 
 // Several of a company's mitigations can quote the same passage, each
-// trimming it differently or rating it at a different strength.
+// trimming it differently or rating it at a different strength, and a
+// company can repeat the same words in several documents.
 export interface DistinctQuote {
   shown: Quote;
   strength: Strength;
+  documentIds: string[];
   copies: Quote[];
 }
 
@@ -32,7 +34,12 @@ export function distinctQuotes(quotes: Quote[]): DistinctQuote[] {
   return groups
     .map((group) => {
       const copies = group.map(({ quote }) => quote);
-      return { shown: copies[0], strength: strongest(copies), copies };
+      return {
+        shown: copies[0],
+        strength: strongest(copies),
+        documentIds: [...new Set(copies.map((copy) => copy.document_id))],
+        copies,
+      };
     })
     .toSorted(
       (a, b) => STRENGTHS.indexOf(a.strength) - STRENGTHS.indexOf(b.strength),
@@ -40,10 +47,10 @@ export function distinctQuotes(quotes: Quote[]): DistinctQuote[] {
 }
 
 function repeats(candidate: ComparableQuote, longer: ComparableQuote): boolean {
-  return (
-    candidate.quote.document_id === longer.quote.document_id &&
-    longer.words.includes(candidate.words)
-  );
+  if (candidate.quote.document_id === longer.quote.document_id) {
+    return longer.words.includes(candidate.words);
+  }
+  return longer.words === candidate.words;
 }
 
 function comparableWords(text: string): string {
