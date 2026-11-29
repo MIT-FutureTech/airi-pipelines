@@ -193,16 +193,16 @@ export function EvidencePanel({
   return (
     <>
       <AppShell.Section>
-        <Stack>
-          {heading}
-          {stepButtons}
-        </Stack>
+        <Stack>{heading}</Stack>
       </AppShell.Section>
       <AppShell.Section grow component={ScrollArea} mt="md">
         {quoteList}
       </AppShell.Section>
       <AppShell.Section mt="md" pt="md" style={FOOTER_BORDER}>
-        {decisionControls}
+        <Stack>
+          <div>{decisionControls}</div>
+          {stepButtons}
+        </Stack>
       </AppShell.Section>
     </>
   );
