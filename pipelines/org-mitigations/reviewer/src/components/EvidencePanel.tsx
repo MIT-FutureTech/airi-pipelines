@@ -80,7 +80,7 @@ export function EvidencePanel({
   const ordered = distinctQuotes(cellQuotes(mitigations, quotes));
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const theme = useMantineTheme();
-  const isBesideGrid = useMediaQuery(
+  const hasRoomToPin = useMediaQuery(
     `(min-width: ${theme.breakpoints.sm})`,
     true,
     { getInitialValueInEffect: false },
@@ -171,7 +171,7 @@ export function EvidencePanel({
   );
   // A phone has too little height to pin the heading and decision around the
   // quotes, so there the panel scrolls as one.
-  if (!isBesideGrid) {
+  if (!hasRoomToPin) {
     return (
       <AppShell.Section grow component={ScrollArea}>
         <Stack>
