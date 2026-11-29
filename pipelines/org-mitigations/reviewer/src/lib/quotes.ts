@@ -1,21 +1,53 @@
-import { sortByStrength } from "@/lib/strength";
-import type { Quote } from "@/lib/types";
+import { STRENGTHS, sortByStrength, strongest } from "@/lib/strength";
+import type { Quote, Strength } from "@/lib/types";
 
-// The same words from the same document can be quoted for several
-// mitigations, sometimes from different excerpts or at different strengths.
+// Several of a company's mitigations can quote the same passage, each
+// trimming it differently or rating it at a different strength.
 export interface DistinctQuote {
   shown: Quote;
+  strength: Strength;
   copies: Quote[];
 }
 
+interface ComparableQuote {
+  quote: Quote;
+  words: string;
+}
+
 export function distinctQuotes(quotes: Quote[]): DistinctQuote[] {
-  const copiesByText = Map.groupBy(sortByStrength(quotes), (quote) =>
-    JSON.stringify([quote.document_id, quote.quote]),
+  const longestFirst = sortByStrength(quotes)
+    .map((quote) => ({ quote, words: comparableWords(quote.quote) }))
+    .toSorted((a, b) => b.words.length - a.words.length);
+  const groups: ComparableQuote[][] = [];
+  for (const candidate of longestFirst) {
+    const group = groups.find((copies) =>
+      copies.some((copy) => repeats(candidate, copy)),
+    );
+    if (group === undefined) {
+      groups.push([candidate]);
+    } else {
+      group.push(candidate);
+    }
+  }
+  return groups
+    .map((group) => {
+      const copies = group.map(({ quote }) => quote);
+      return { shown: copies[0], strength: strongest(copies), copies };
+    })
+    .toSorted(
+      (a, b) => STRENGTHS.indexOf(a.strength) - STRENGTHS.indexOf(b.strength),
+    );
+}
+
+function repeats(candidate: ComparableQuote, longer: ComparableQuote): boolean {
+  return (
+    candidate.quote.document_id === longer.quote.document_id &&
+    longer.words.includes(candidate.words)
   );
-  return Array.from(copiesByText.values(), (copies) => ({
-    shown: copies[0],
-    copies,
-  }));
+}
+
+function comparableWords(text: string): string {
+  return text.toLowerCase().replace(/\W+/g, " ").trim();
 }
 
 export function isSupporting(

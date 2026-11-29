@@ -30,7 +30,41 @@ describe("distinctQuotes", () => {
     };
 
     expect(distinctQuotes([stated, described])).toEqual([
-      { shown: described, copies: [described, stated] },
+      { shown: described, strength: "described", copies: [described, stated] },
+    ]);
+  });
+
+  it("folds a quote into a longer one from the same document", () => {
+    const short = quote(
+      "Bank__2.2__1.1",
+      "Bank obtained ISO 42001 certification.",
+      "described",
+    );
+    const long = quote(
+      "Bank__2.2__2.1",
+      "In FY2025, Bank obtained ISO 42001 certification for AI.",
+      "stated",
+    );
+
+    expect(distinctQuotes([short, long])).toEqual([
+      { shown: long, strength: "described", copies: [long, short] },
+    ]);
+  });
+
+  it("ignores case, spacing and punctuation", () => {
+    const spaced = quote(
+      "Bank__2.2__1.1",
+      "Artificial Intelligence - Enterprise Policy",
+      "stated",
+    );
+    const joined = quote(
+      "Bank__2.2__2.1",
+      "artificial intelligence-enterprise policy.",
+      "stated",
+    );
+
+    expect(distinctQuotes([spaced, joined])).toEqual([
+      { shown: spaced, strength: "stated", copies: [spaced, joined] },
     ]);
   });
 
@@ -43,8 +77,8 @@ describe("distinctQuotes", () => {
     };
 
     expect(distinctQuotes([first, second])).toEqual([
-      { shown: first, copies: [first] },
-      { shown: second, copies: [second] },
+      { shown: first, strength: "stated", copies: [first] },
+      { shown: second, strength: "stated", copies: [second] },
     ]);
   });
 
@@ -61,7 +95,11 @@ describe("distinctQuotes", () => {
 describe("ticking a quote", () => {
   const first = quote("Bank__2.2__1.1", "Our board oversees AI.", "stated");
   const copy = quote("Bank__2.2__2.1", "Our board oversees AI.", "stated");
-  const repeated: DistinctQuote = { shown: first, copies: [first, copy] };
+  const repeated: DistinctQuote = {
+    shown: first,
+    strength: "stated",
+    copies: [first, copy],
+  };
 
   it("ticks every copy", () => {
     expect(toggleSupporting(repeated, ["recOther"])).toEqual([

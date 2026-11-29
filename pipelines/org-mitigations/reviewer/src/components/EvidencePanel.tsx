@@ -134,7 +134,7 @@ export function EvidencePanel({
           {ordered.map((quote, index) => (
             <QuoteBlock
               key={quote.shown.evidence_id}
-              quote={quote.shown}
+              quote={quote}
               shortcut={index < QUOTE_SHORTCUTS ? String(index + 1) : null}
               documents={documents}
               excerpts={excerpts}
@@ -198,7 +198,7 @@ function SaveStatusText({ status }: { status: SaveStatus }) {
 }
 
 interface QuoteBlockProps {
-  quote: Quote;
+  quote: DistinctQuote;
   shortcut: string | null;
   documents: Map<string, CompanyDocument>;
   excerpts: Map<string, Excerpt>;
@@ -215,13 +215,14 @@ function QuoteBlock({
   onToggleSupporting,
 }: QuoteBlockProps) {
   const [isExpanded, { toggle }] = useDisclosure(false);
-  const source = documents.get(quote.document_id);
+  const { shown, strength } = quote;
+  const source = documents.get(shown.document_id);
   if (source === undefined) {
-    throw new Error(`Quote refers to unknown document ${quote.document_id}`);
+    throw new Error(`Quote refers to unknown document ${shown.document_id}`);
   }
-  const excerpt = excerpts.get(quote.excerpt_id);
+  const excerpt = excerpts.get(shown.excerpt_id);
   if (excerpt === undefined) {
-    throw new Error(`Quote refers to unknown excerpt ${quote.excerpt_id}`);
+    throw new Error(`Quote refers to unknown excerpt ${shown.excerpt_id}`);
   }
   return (
     <Paper withBorder p="sm">
@@ -240,12 +241,12 @@ function QuoteBlock({
           </Text>
           <Text
             px="xs"
-            style={{ ...STRENGTH_COLORS[quote.strength], borderRadius: 4 }}
+            style={{ ...STRENGTH_COLORS[strength], borderRadius: 4 }}
           >
-            {STRENGTH_LABELS[quote.strength]}
+            {STRENGTH_LABELS[strength]}
           </Text>
         </Group>
-        <Text>{`“${quote.quote}”`}</Text>
+        <Text>{`“${shown.quote}”`}</Text>
         <Group justify="space-between" wrap="nowrap">
           <Anchor component="button" type="button" ta="left" onClick={toggle}>
             {isExpanded ? "Hide context" : "Show context"}
@@ -260,7 +261,7 @@ function QuoteBlock({
           </Group>
         </Group>
         {isExpanded && (
-          <ExcerptContext excerpt={excerpt} location={quote.location} />
+          <ExcerptContext excerpt={excerpt} location={shown.location} />
         )}
       </Stack>
     </Paper>
