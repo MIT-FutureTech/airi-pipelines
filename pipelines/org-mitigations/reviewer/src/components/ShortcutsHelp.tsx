@@ -18,6 +18,7 @@ const SHORTCUTS: { keys: string[]; action: string }[] = [
   { keys: ["Y", "N", "U"], action: "Decide yes, no or unsure" },
   { keys: ["ArrowRight", "J"], action: "Next cell" },
   { keys: ["ArrowLeft", "K"], action: "Previous cell" },
+  { keys: ["1–9"], action: "Tick or untick a quote" },
   { keys: ["C"], action: "Write a comment" },
   { keys: ["Esc"], action: "Leave the comment, or close the cell" },
   { keys: ["?"], action: "Show or hide these shortcuts" },

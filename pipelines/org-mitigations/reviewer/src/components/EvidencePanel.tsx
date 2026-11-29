@@ -2,8 +2,10 @@ import {
   Anchor,
   AppShell,
   Button,
+  Checkbox,
   CloseButton,
   Group,
+  Kbd,
   Mark,
   Paper,
   ScrollArea,
@@ -11,7 +13,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { useDisclosure, useHotkeys } from "@mantine/hooks";
+import { type HotkeyItem, useDisclosure, useHotkeys } from "@mantine/hooks";
 import type { Decision, Judgement } from "@shared/judgements";
 import { useRef } from "react";
 import { DecisionControls } from "@/components/DecisionControls";
@@ -19,12 +21,18 @@ import { type CellSelection, cellQuotes } from "@/lib/cells";
 import { fullLabel, shortLabel } from "@/lib/codes";
 import { formatDate } from "@/lib/dates";
 import { highlightWindow } from "@/lib/highlight";
-import { distinctQuotes } from "@/lib/quotes";
+import {
+  type DistinctQuote,
+  distinctQuotes,
+  isSupporting,
+  toggleSupporting,
+} from "@/lib/quotes";
 import type { SaveStatus } from "@/lib/saving";
 import { STRENGTH_COLORS, STRENGTH_LABELS } from "@/lib/strength";
 import type { Code, CompanyDocument, Excerpt, Quote, Span } from "@/lib/types";
 
 const CONTEXT_CHARACTERS = 300;
+const QUOTE_SHORTCUTS = 9;
 const CONTEXT_BORDER = {
   borderLeft: "3px solid var(--mantine-color-default-border)",
 };
@@ -64,6 +72,13 @@ export function EvidencePanel({
   const { company, code, mitigations } = selection;
   const ordered = distinctQuotes(cellQuotes(mitigations, quotes));
   const commentRef = useRef<HTMLTextAreaElement>(null);
+  const supporting = judgement.supportingQuoteRecordIds;
+  const tick = (quote: DistinctQuote) => {
+    onJudgementSave({
+      ...judgement,
+      supportingQuoteRecordIds: toggleSupporting(quote, supporting),
+    });
+  };
   const decide = (decision: Decision) => {
     onJudgementSave({ ...judgement, decision });
   };
@@ -72,6 +87,9 @@ export function EvidencePanel({
       onSelectCode(code);
     }
   };
+  const tickShortcuts = ordered
+    .slice(0, QUOTE_SHORTCUTS)
+    .map((quote, index): HotkeyItem => [String(index + 1), () => tick(quote)]);
   useHotkeys(
     [
       ["y", () => decide("yes")],
@@ -80,6 +98,7 @@ export function EvidencePanel({
       ["j", () => step(nextCode)],
       ["k", () => step(previousCode)],
       ["c", () => commentRef.current?.focus()],
+      ...tickShortcuts,
     ],
     ["TEXTAREA"],
   );
@@ -112,12 +131,15 @@ export function EvidencePanel({
       </AppShell.Section>
       <AppShell.Section grow component={ScrollArea} mt="md">
         <Stack gap="md">
-          {ordered.map(({ shown }) => (
+          {ordered.map((quote, index) => (
             <QuoteBlock
-              key={shown.evidence_id}
-              quote={shown}
+              key={quote.shown.evidence_id}
+              quote={quote.shown}
+              shortcut={index < QUOTE_SHORTCUTS ? String(index + 1) : null}
               documents={documents}
               excerpts={excerpts}
+              isSupporting={isSupporting(quote, supporting)}
+              onToggleSupporting={() => tick(quote)}
             />
           ))}
         </Stack>
@@ -177,11 +199,21 @@ function SaveStatusText({ status }: { status: SaveStatus }) {
 
 interface QuoteBlockProps {
   quote: Quote;
+  shortcut: string | null;
   documents: Map<string, CompanyDocument>;
   excerpts: Map<string, Excerpt>;
+  isSupporting: boolean;
+  onToggleSupporting: () => void;
 }
 
-function QuoteBlock({ quote, documents, excerpts }: QuoteBlockProps) {
+function QuoteBlock({
+  quote,
+  shortcut,
+  documents,
+  excerpts,
+  isSupporting,
+  onToggleSupporting,
+}: QuoteBlockProps) {
   const [isExpanded, { toggle }] = useDisclosure(false);
   const source = documents.get(quote.document_id);
   if (source === undefined) {
@@ -214,9 +246,19 @@ function QuoteBlock({ quote, documents, excerpts }: QuoteBlockProps) {
           </Text>
         </Group>
         <Text>{`“${quote.quote}”`}</Text>
-        <Anchor component="button" type="button" ta="left" onClick={toggle}>
-          {isExpanded ? "Hide context" : "Show context"}
-        </Anchor>
+        <Group justify="space-between" wrap="nowrap">
+          <Anchor component="button" type="button" ta="left" onClick={toggle}>
+            {isExpanded ? "Hide context" : "Show context"}
+          </Anchor>
+          <Group gap="xs" wrap="nowrap">
+            {shortcut !== null && <Kbd>{shortcut}</Kbd>}
+            <Checkbox
+              label="Supports the decision"
+              checked={isSupporting}
+              onChange={onToggleSupporting}
+            />
+          </Group>
+        </Group>
         {isExpanded && (
           <ExcerptContext excerpt={excerpt} location={quote.location} />
         )}
