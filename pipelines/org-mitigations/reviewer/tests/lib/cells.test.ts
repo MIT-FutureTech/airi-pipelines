@@ -4,9 +4,10 @@ import {
   cellQuotes,
   mitigationsByCell,
   nextCodeWithMitigations,
+  nextCompanyWithMitigations,
   quotesByMitigation,
 } from "@/lib/cells";
-import type { Code, Mitigation, Quote } from "@/lib/types";
+import type { Code, Company, Mitigation, Quote } from "@/lib/types";
 
 function mitigation(
   recordId: string,
@@ -139,5 +140,77 @@ describe("nextCodeWithMitigations", () => {
     expect(() =>
       nextCodeWithMitigations(codes, cells, "recBank", "recZ", "next"),
     ).toThrow("Code recZ isn't in this taxonomy");
+  });
+});
+
+describe("nextCompanyWithMitigations", () => {
+  function company(companyId: string): Company {
+    return { company_id: companyId, name: companyId, sector: "Banking" };
+  }
+
+  const companies = [
+    company("recA"),
+    company("recB"),
+    company("recC"),
+    company("recD"),
+  ];
+  const cells = new Map([
+    [cellKey("recA", "recModelCards"), [BANK_FIRST]],
+    [cellKey("recC", "recModelCards"), [BANK_FIRST]],
+    [cellKey("recB", "recRedTeaming"), [RETAIL]],
+  ]);
+
+  it("skips companies with no mitigations for the code", () => {
+    expect(
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recA",
+        "recModelCards",
+        "next",
+      ),
+    ).toBe(companies[2]);
+    expect(
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recC",
+        "recModelCards",
+        "previous",
+      ),
+    ).toBe(companies[0]);
+  });
+
+  it("finds nothing past the code's last company", () => {
+    expect(
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recC",
+        "recModelCards",
+        "next",
+      ),
+    ).toBeNull();
+    expect(
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recA",
+        "recModelCards",
+        "previous",
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects an unknown company", () => {
+    expect(() =>
+      nextCompanyWithMitigations(
+        companies,
+        cells,
+        "recZ",
+        "recModelCards",
+        "next",
+      ),
+    ).toThrow("Unknown company recZ");
   });
 });

@@ -78,3 +78,25 @@ export function nextCodeWithMitigations(
   }
   return null;
 }
+
+export function nextCompanyWithMitigations(
+  companies: Company[],
+  cells: Map<string, Mitigation[]>,
+  companyId: string,
+  codeRecordId: string,
+  direction: Direction,
+): Company | null {
+  const index = companies.findIndex(
+    (company) => company.company_id === companyId,
+  );
+  if (index === -1) {
+    throw new Error(`Unknown company ${companyId}`);
+  }
+  const step = direction === "next" ? 1 : -1;
+  for (let at = index + step; at >= 0 && at < companies.length; at += step) {
+    if (cells.has(cellKey(companies[at].company_id, codeRecordId))) {
+      return companies[at];
+    }
+  }
+  return null;
+}
