@@ -13,7 +13,7 @@ export interface JudgementFields {
   Reviewer?: string;
   Decision?: string | null;
   Comment?: string;
-  "Supporting mitigations"?: string[];
+  "Supporting quotes"?: string[];
 }
 
 export const JUDGEMENT_FIELDS: (keyof JudgementFields)[] = [
@@ -21,7 +21,7 @@ export const JUDGEMENT_FIELDS: (keyof JudgementFields)[] = [
   "Code",
   "Decision",
   "Comment",
-  "Supporting mitigations",
+  "Supporting quotes",
 ];
 
 const DECISION_VALUES: Record<Decision, string> = {
@@ -42,7 +42,7 @@ export function readJudgement(
         ? null
         : readDecision(fields.Decision),
     comment: fields.Comment ?? "",
-    supportingMitigationRecordIds: fields["Supporting mitigations"] ?? [],
+    supportingQuoteRecordIds: fields["Supporting quotes"] ?? [],
   };
 }
 
@@ -81,7 +81,7 @@ export function judgementFields(
     Decision:
       request.decision === null ? null : DECISION_VALUES[request.decision],
     Comment: request.comment,
-    "Supporting mitigations": request.supportingMitigationRecordIds,
+    "Supporting quotes": request.supportingQuoteRecordIds,
   };
 }
 
@@ -96,7 +96,7 @@ export function parseSaveRequest(body: unknown): SaveJudgementRequest | null {
     codeKey,
     decision,
     comment,
-    supportingMitigationRecordIds,
+    supportingQuoteRecordIds,
   } = body as Record<string, unknown>;
   if (
     !isFilledString(companyId) ||
@@ -105,8 +105,8 @@ export function parseSaveRequest(body: unknown): SaveJudgementRequest | null {
     !isFilledString(codeKey) ||
     !(decision === null || isDecision(decision)) ||
     typeof comment !== "string" ||
-    !Array.isArray(supportingMitigationRecordIds) ||
-    !supportingMitigationRecordIds.every(isFilledString)
+    !Array.isArray(supportingQuoteRecordIds) ||
+    !supportingQuoteRecordIds.every(isFilledString)
   ) {
     return null;
   }
@@ -117,7 +117,7 @@ export function parseSaveRequest(body: unknown): SaveJudgementRequest | null {
     codeKey,
     decision,
     comment,
-    supportingMitigationRecordIds,
+    supportingQuoteRecordIds,
   };
 }
 

@@ -7,7 +7,7 @@ export interface Judgement {
   codeRecordId: string;
   decision: Decision | null;
   comment: string;
-  supportingMitigationRecordIds: string[];
+  supportingQuoteRecordIds: string[];
 }
 
 export interface JudgementsResponse {
@@ -21,5 +21,5 @@ export interface SaveJudgementRequest {
   codeKey: string;
   decision: Decision | null;
   comment: string;
-  supportingMitigationRecordIds: string[];
+  supportingQuoteRecordIds: string[];
 }

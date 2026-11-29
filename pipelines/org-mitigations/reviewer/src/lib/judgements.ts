@@ -35,7 +35,7 @@ export function emptyJudgement(
     codeRecordId,
     decision: null,
     comment: "",
-    supportingMitigationRecordIds: [],
+    supportingQuoteRecordIds: [],
   };
 }
 
