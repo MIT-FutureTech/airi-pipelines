@@ -1,4 +1,4 @@
-import { Group, Kbd, Stack, Table, Text, Tooltip } from "@mantine/core";
+import { Box, Group, Kbd, Stack, Table, Text, Tooltip } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
 import {
   IconArrowLeft,
@@ -28,17 +28,19 @@ export function ShortcutsHelp() {
   const [isPinned, setIsPinned] = useState(false);
   useHotkeys([["shift+?", () => setIsPinned((current) => !current)]]);
   return (
-    <Tooltip
-      label={<ShortcutList />}
-      opened={isPinned || undefined}
-      position="bottom-start"
-    >
-      <IconKeyboard
-        aria-label="Keyboard shortcuts"
-        size={24}
-        style={{ display: "block" }}
-      />
-    </Tooltip>
+    <Box visibleFrom="sm">
+      <Tooltip
+        label={<ShortcutList />}
+        opened={isPinned || undefined}
+        position="bottom-start"
+      >
+        <IconKeyboard
+          aria-label="Keyboard shortcuts"
+          size={24}
+          style={{ display: "block" }}
+        />
+      </Tooltip>
+    </Box>
   );
 }
 

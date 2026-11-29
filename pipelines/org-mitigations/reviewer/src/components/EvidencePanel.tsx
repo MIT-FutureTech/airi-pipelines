@@ -259,7 +259,7 @@ function QuoteBlock({
             {isExpanded ? "Hide context" : "Show context"}
           </Anchor>
           <Group gap="xs" wrap="nowrap">
-            {shortcut !== null && <Kbd>{shortcut}</Kbd>}
+            {shortcut !== null && <Kbd visibleFrom="sm">{shortcut}</Kbd>}
             <Checkbox
               label="Supports the decision"
               checked={isSupporting}
