@@ -2,10 +2,8 @@ import {
   Anchor,
   AppShell,
   Button,
-  Checkbox,
   CloseButton,
   Group,
-  Kbd,
   Mark,
   Paper,
   ScrollArea,
@@ -13,7 +11,7 @@ import {
   Text,
   Title,
 } from "@mantine/core";
-import { type HotkeyItem, useDisclosure, useHotkeys } from "@mantine/hooks";
+import { useDisclosure, useHotkeys } from "@mantine/hooks";
 import type { Decision, Judgement } from "@shared/judgements";
 import { useRef } from "react";
 import { DecisionControls } from "@/components/DecisionControls";
@@ -38,7 +36,6 @@ import type {
 } from "@/lib/types";
 
 const CONTEXT_CHARACTERS = 300;
-const MITIGATION_SHORTCUTS = 9;
 const CONTEXT_BORDER = {
   borderLeft: "3px solid var(--mantine-color-default-border)",
 };
@@ -82,15 +79,6 @@ export function EvidencePanel({
   const quoteCount = cellQuotes(mitigations, quotes).length;
   const ordered = sortByStrongestQuote(mitigations, quotes);
   const commentRef = useRef<HTMLTextAreaElement>(null);
-  const supporting = judgement.supportingMitigationRecordIds;
-  const toggleSupporting = (recordId: string) => {
-    onJudgementSave({
-      ...judgement,
-      supportingMitigationRecordIds: supporting.includes(recordId)
-        ? supporting.filter((supportingId) => supportingId !== recordId)
-        : [...supporting, recordId],
-    });
-  };
   const decide = (decision: Decision) => {
     onJudgementSave({ ...judgement, decision });
   };
@@ -99,14 +87,6 @@ export function EvidencePanel({
       onSelectCode(code);
     }
   };
-  const supportShortcuts = ordered
-    .slice(0, MITIGATION_SHORTCUTS)
-    .map(
-      (mitigation, index): HotkeyItem => [
-        String(index + 1),
-        () => toggleSupporting(mitigation.record_id),
-      ],
-    );
   useHotkeys(
     [
       ["y", () => decide("yes")],
@@ -115,7 +95,6 @@ export function EvidencePanel({
       ["j", () => step(nextCode)],
       ["k", () => step(previousCode)],
       ["c", () => commentRef.current?.focus()],
-      ...supportShortcuts,
     ],
     ["TEXTAREA"],
   );
@@ -150,16 +129,13 @@ export function EvidencePanel({
       </AppShell.Section>
       <AppShell.Section grow component={ScrollArea} mt="md">
         <Stack gap="md">
-          {ordered.map((mitigation, index) => (
+          {ordered.map((mitigation) => (
             <MitigationCard
               key={mitigation.record_id}
               mitigation={mitigation}
-              shortcut={index < MITIGATION_SHORTCUTS ? String(index + 1) : null}
               quotes={cellQuotes([mitigation], quotes)}
               documents={documents}
               excerpts={excerpts}
-              isSupporting={supporting.includes(mitigation.record_id)}
-              onToggleSupporting={() => toggleSupporting(mitigation.record_id)}
             />
           ))}
         </Stack>
@@ -219,37 +195,21 @@ function SaveStatusText({ status }: { status: SaveStatus }) {
 
 interface MitigationCardProps {
   mitigation: Mitigation;
-  shortcut: string | null;
   quotes: Quote[];
   documents: Map<string, CompanyDocument>;
   excerpts: Map<string, Excerpt>;
-  isSupporting: boolean;
-  onToggleSupporting: () => void;
 }
 
 function MitigationCard({
   mitigation,
-  shortcut,
   quotes,
   documents,
   excerpts,
-  isSupporting,
-  onToggleSupporting,
 }: MitigationCardProps) {
   return (
     <Paper withBorder p="sm">
       <Stack gap="sm">
-        <Group justify="space-between" align="flex-start" wrap="nowrap">
-          <Text fw={600}>{mitigation.name}</Text>
-          <Group gap="xs" wrap="nowrap">
-            {shortcut !== null && <Kbd>{shortcut}</Kbd>}
-            <Checkbox
-              label="Supports the decision"
-              checked={isSupporting}
-              onChange={onToggleSupporting}
-            />
-          </Group>
-        </Group>
+        <Text fw={600}>{mitigation.name}</Text>
         {sortByStrength(quotes).map((quote) => (
           <QuoteBlock
             key={quote.evidence_id}
