@@ -1,6 +1,7 @@
 import {
   Anchor,
   AppShell,
+  Box,
   Button,
   Checkbox,
   CloseButton,
@@ -12,8 +13,14 @@ import {
   Stack,
   Text,
   Title,
+  useMantineTheme,
 } from "@mantine/core";
-import { type HotkeyItem, useDisclosure, useHotkeys } from "@mantine/hooks";
+import {
+  type HotkeyItem,
+  useDisclosure,
+  useHotkeys,
+  useMediaQuery,
+} from "@mantine/hooks";
 import type { Decision, Judgement } from "@shared/judgements";
 import { useRef } from "react";
 import { DecisionControls } from "@/components/DecisionControls";
@@ -72,6 +79,12 @@ export function EvidencePanel({
   const { company, code, mitigations } = selection;
   const ordered = distinctQuotes(cellQuotes(mitigations, quotes));
   const commentRef = useRef<HTMLTextAreaElement>(null);
+  const theme = useMantineTheme();
+  const isBesideGrid = useMediaQuery(
+    `(min-width: ${theme.breakpoints.sm})`,
+    true,
+    { getInitialValueInEffect: false },
+  );
   const supporting = judgement.supportingQuoteRecordIds;
   const tick = (quote: DistinctQuote) => {
     onJudgementSave({
@@ -156,6 +169,22 @@ export function EvidencePanel({
       {saveStatus !== null && <SaveStatusText status={saveStatus} />}
     </>
   );
+  // A phone has too little height to pin the heading and decision around the
+  // quotes, so there the panel scrolls as one.
+  if (!isBesideGrid) {
+    return (
+      <AppShell.Section grow component={ScrollArea}>
+        <Stack>
+          {heading}
+          {quoteList}
+          <Box pt="md" style={FOOTER_BORDER}>
+            {decisionControls}
+          </Box>
+          {stepButtons}
+        </Stack>
+      </AppShell.Section>
+    );
+  }
   return (
     <>
       <AppShell.Section>
