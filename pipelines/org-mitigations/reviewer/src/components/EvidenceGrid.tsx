@@ -65,8 +65,9 @@ export function EvidenceGrid({
               <Tooltip
                 key={code.record_id}
                 label={<CodeDefinition code={code} />}
+                events={{ hover: true, focus: false, touch: true }}
                 multiline
-                w={360}
+                w={{ base: 280, xs: 360 }}
               >
                 <Table.Th fw="normal">{shortLabel(code)}</Table.Th>
               </Tooltip>
