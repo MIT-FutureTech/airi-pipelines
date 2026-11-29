@@ -174,7 +174,11 @@ export function EvidencePanel({
   // room on a phone, held either way up, so there the panel scrolls as one.
   if (!hasRoomToPin) {
     return (
-      <AppShell.Section grow component={ScrollArea}>
+      <AppShell.Section
+        grow
+        component={ScrollArea}
+        overscrollBehavior="contain"
+      >
         <Stack>
           {heading}
           {quoteList}
