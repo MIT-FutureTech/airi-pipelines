@@ -106,53 +106,69 @@ export function EvidencePanel({
     ["ArrowRight", () => step(nextCode)],
     ["ArrowLeft", () => step(previousCode)],
   ]);
+  const heading = (
+    <>
+      <Group justify="space-between" align="flex-start" wrap="nowrap">
+        <div>
+          <Title order={3}>{company.name}</Title>
+          <Text fw={600}>{fullLabel(code)}</Text>
+        </div>
+        <CloseButton aria-label="Close evidence" onClick={onClose} />
+      </Group>
+      <Text>{code.definition}</Text>
+      <Text fw={600}>{formatQuoteCount(ordered.length)}</Text>
+    </>
+  );
+  const stepButtons = (
+    <Group justify="space-between" wrap="nowrap">
+      <StepButton
+        label="Previous"
+        code={previousCode}
+        onSelect={onSelectCode}
+      />
+      <StepButton label="Next" code={nextCode} onSelect={onSelectCode} />
+    </Group>
+  );
+  const quoteList = (
+    <Stack gap="md">
+      {ordered.map((quote, index) => (
+        <QuoteBlock
+          key={quote.shown.evidence_id}
+          quote={quote}
+          shortcut={index < QUOTE_SHORTCUTS ? String(index + 1) : null}
+          documents={documents}
+          excerpts={excerpts}
+          isSupporting={isSupporting(quote, supporting)}
+          onToggleSupporting={() => tick(quote)}
+        />
+      ))}
+    </Stack>
+  );
+  const decisionControls = (
+    <>
+      <DecisionControls
+        companyName={company.name}
+        judgement={judgement}
+        commentRef={commentRef}
+        onChange={onJudgementChange}
+        onSave={onJudgementSave}
+      />
+      {saveStatus !== null && <SaveStatusText status={saveStatus} />}
+    </>
+  );
   return (
     <>
       <AppShell.Section>
         <Stack>
-          <Group justify="space-between" align="flex-start" wrap="nowrap">
-            <div>
-              <Title order={3}>{company.name}</Title>
-              <Text fw={600}>{fullLabel(code)}</Text>
-            </div>
-            <CloseButton aria-label="Close evidence" onClick={onClose} />
-          </Group>
-          <Text>{code.definition}</Text>
-          <Text fw={600}>{formatQuoteCount(ordered.length)}</Text>
-          <Group justify="space-between" wrap="nowrap">
-            <StepButton
-              label="Previous"
-              code={previousCode}
-              onSelect={onSelectCode}
-            />
-            <StepButton label="Next" code={nextCode} onSelect={onSelectCode} />
-          </Group>
+          {heading}
+          {stepButtons}
         </Stack>
       </AppShell.Section>
       <AppShell.Section grow component={ScrollArea} mt="md">
-        <Stack gap="md">
-          {ordered.map((quote, index) => (
-            <QuoteBlock
-              key={quote.shown.evidence_id}
-              quote={quote}
-              shortcut={index < QUOTE_SHORTCUTS ? String(index + 1) : null}
-              documents={documents}
-              excerpts={excerpts}
-              isSupporting={isSupporting(quote, supporting)}
-              onToggleSupporting={() => tick(quote)}
-            />
-          ))}
-        </Stack>
+        {quoteList}
       </AppShell.Section>
       <AppShell.Section mt="md" pt="md" style={FOOTER_BORDER}>
-        <DecisionControls
-          companyName={company.name}
-          judgement={judgement}
-          commentRef={commentRef}
-          onChange={onJudgementChange}
-          onSave={onJudgementSave}
-        />
-        {saveStatus !== null && <SaveStatusText status={saveStatus} />}
+        {decisionControls}
       </AppShell.Section>
     </>
   );
