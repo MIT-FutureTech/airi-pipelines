@@ -1,6 +1,7 @@
 import {
   Anchor,
   AppShell,
+  Box,
   Button,
   Checkbox,
   CloseButton,
@@ -12,8 +13,14 @@ import {
   Stack,
   Text,
   Title,
+  useMantineTheme,
 } from "@mantine/core";
-import { type HotkeyItem, useDisclosure, useHotkeys } from "@mantine/hooks";
+import {
+  type HotkeyItem,
+  useDisclosure,
+  useHotkeys,
+  useMediaQuery,
+} from "@mantine/hooks";
 import type { Decision, Judgement } from "@shared/judgements";
 import { useRef } from "react";
 import { DecisionControls } from "@/components/DecisionControls";
@@ -33,6 +40,7 @@ import type { Code, CompanyDocument, Excerpt, Quote, Span } from "@/lib/types";
 
 const CONTEXT_CHARACTERS = 300;
 const QUOTE_SHORTCUTS = 9;
+const PINNED_MIN_HEIGHT = "500px";
 const CONTEXT_BORDER = {
   borderLeft: "3px solid var(--mantine-color-default-border)",
 };
@@ -72,6 +80,12 @@ export function EvidencePanel({
   const { company, code, mitigations } = selection;
   const ordered = distinctQuotes(cellQuotes(mitigations, quotes));
   const commentRef = useRef<HTMLTextAreaElement>(null);
+  const theme = useMantineTheme();
+  const hasRoomToPin = useMediaQuery(
+    `(min-width: ${theme.breakpoints.sm}) and (min-height: ${PINNED_MIN_HEIGHT})`,
+    true,
+    { getInitialValueInEffect: false },
+  );
   const supporting = judgement.supportingQuoteRecordIds;
   const tick = (quote: DistinctQuote) => {
     onJudgementSave({
@@ -106,53 +120,89 @@ export function EvidencePanel({
     ["ArrowRight", () => step(nextCode)],
     ["ArrowLeft", () => step(previousCode)],
   ]);
+  const heading = (
+    <>
+      <Group justify="space-between" align="flex-start" wrap="nowrap">
+        <div>
+          <Title order={3}>{company.name}</Title>
+          <Text fw={600}>{fullLabel(code)}</Text>
+        </div>
+        <CloseButton aria-label="Close evidence" onClick={onClose} />
+      </Group>
+      <Text>{code.definition}</Text>
+      <Text fw={600}>{formatQuoteCount(ordered.length)}</Text>
+    </>
+  );
+  const stepButtons = (
+    <Group justify="space-between" wrap="nowrap">
+      <StepButton
+        label="Previous"
+        code={previousCode}
+        onSelect={onSelectCode}
+      />
+      <StepButton label="Next" code={nextCode} onSelect={onSelectCode} />
+    </Group>
+  );
+  const quoteList = (
+    <Stack gap="md">
+      {ordered.map((quote, index) => (
+        <QuoteBlock
+          key={quote.shown.evidence_id}
+          quote={quote}
+          shortcut={index < QUOTE_SHORTCUTS ? String(index + 1) : null}
+          documents={documents}
+          excerpts={excerpts}
+          isSupporting={isSupporting(quote, supporting)}
+          onToggleSupporting={() => tick(quote)}
+        />
+      ))}
+    </Stack>
+  );
+  const decisionControls = (
+    <>
+      <DecisionControls
+        companyName={company.name}
+        judgement={judgement}
+        commentRef={commentRef}
+        onChange={onJudgementChange}
+        onSave={onJudgementSave}
+      />
+      {saveStatus !== null && <SaveStatusText status={saveStatus} />}
+    </>
+  );
+  // Pinning the heading and decision around the quotes leaves them too little
+  // room on a phone, held either way up, so there the panel scrolls as one.
+  if (!hasRoomToPin) {
+    return (
+      <AppShell.Section
+        grow
+        component={ScrollArea}
+        overscrollBehavior="contain"
+      >
+        <Stack>
+          {heading}
+          {quoteList}
+          <Box pt="md" style={FOOTER_BORDER}>
+            {decisionControls}
+          </Box>
+          {stepButtons}
+        </Stack>
+      </AppShell.Section>
+    );
+  }
   return (
     <>
       <AppShell.Section>
-        <Stack>
-          <Group justify="space-between" align="flex-start" wrap="nowrap">
-            <div>
-              <Title order={3}>{company.name}</Title>
-              <Text fw={600}>{fullLabel(code)}</Text>
-            </div>
-            <CloseButton aria-label="Close evidence" onClick={onClose} />
-          </Group>
-          <Text>{code.definition}</Text>
-          <Text fw={600}>{formatQuoteCount(ordered.length)}</Text>
-          <Group justify="space-between" wrap="nowrap">
-            <StepButton
-              label="Previous"
-              code={previousCode}
-              onSelect={onSelectCode}
-            />
-            <StepButton label="Next" code={nextCode} onSelect={onSelectCode} />
-          </Group>
-        </Stack>
+        <Stack>{heading}</Stack>
       </AppShell.Section>
       <AppShell.Section grow component={ScrollArea} mt="md">
-        <Stack gap="md">
-          {ordered.map((quote, index) => (
-            <QuoteBlock
-              key={quote.shown.evidence_id}
-              quote={quote}
-              shortcut={index < QUOTE_SHORTCUTS ? String(index + 1) : null}
-              documents={documents}
-              excerpts={excerpts}
-              isSupporting={isSupporting(quote, supporting)}
-              onToggleSupporting={() => tick(quote)}
-            />
-          ))}
-        </Stack>
+        {quoteList}
       </AppShell.Section>
       <AppShell.Section mt="md" pt="md" style={FOOTER_BORDER}>
-        <DecisionControls
-          companyName={company.name}
-          judgement={judgement}
-          commentRef={commentRef}
-          onChange={onJudgementChange}
-          onSave={onJudgementSave}
-        />
-        {saveStatus !== null && <SaveStatusText status={saveStatus} />}
+        <Stack>
+          <div>{decisionControls}</div>
+          {stepButtons}
+        </Stack>
       </AppShell.Section>
     </>
   );
@@ -254,13 +304,14 @@ function QuoteBlock({
           </Text>
         </Group>
         <Text>{`“${shown.quote}”`}</Text>
-        <Group justify="space-between" wrap="nowrap">
+        <Group justify="space-between">
           <Anchor component="button" type="button" ta="left" onClick={toggle}>
             {isExpanded ? "Hide context" : "Show context"}
           </Anchor>
           <Group gap="xs" wrap="nowrap">
-            {shortcut !== null && <Kbd>{shortcut}</Kbd>}
+            {shortcut !== null && <Kbd visibleFrom="sm">{shortcut}</Kbd>}
             <Checkbox
+              size="md"
               label="Supports the decision"
               checked={isSupporting}
               onChange={onToggleSupporting}

@@ -99,7 +99,7 @@ function Reviewer() {
       padding="md"
       aside={{
         width: 560,
-        breakpoint: "sm",
+        breakpoint: "md",
         collapsed: { desktop: isPanelClosed, mobile: isPanelClosed },
       }}
     >
