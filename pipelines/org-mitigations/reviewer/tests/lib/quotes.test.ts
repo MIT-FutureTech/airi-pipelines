@@ -1,6 +1,11 @@
 // biome-ignore-all lint/style/useNamingConvention: these fixtures mirror what Python outputs
 import { describe, expect, it } from "vitest";
-import { distinctQuotes } from "@/lib/quotes";
+import {
+  type DistinctQuote,
+  distinctQuotes,
+  isSupporting,
+  toggleSupporting,
+} from "@/lib/quotes";
 import type { Quote, Strength } from "@/lib/types";
 
 function quote(evidenceId: string, text: string, strength: Strength): Quote {
@@ -50,5 +55,34 @@ describe("distinctQuotes", () => {
     expect(
       distinctQuotes([reference, described]).map(({ shown }) => shown),
     ).toEqual([described, reference]);
+  });
+});
+
+describe("ticking a quote", () => {
+  const first = quote("Bank__2.2__1.1", "Our board oversees AI.", "stated");
+  const copy = quote("Bank__2.2__2.1", "Our board oversees AI.", "stated");
+  const repeated: DistinctQuote = { shown: first, copies: [first, copy] };
+
+  it("ticks every copy", () => {
+    expect(toggleSupporting(repeated, ["recOther"])).toEqual([
+      "recOther",
+      "recBank__2.2__1.1",
+      "recBank__2.2__2.1",
+    ]);
+  });
+
+  it("unticks every copy and leaves other quotes ticked", () => {
+    const supporting = ["recBank__2.2__2.1", "recOther", "recBank__2.2__1.1"];
+
+    expect(toggleSupporting(repeated, supporting)).toEqual(["recOther"]);
+  });
+
+  it("counts a quote as ticked if any copy is", () => {
+    expect(isSupporting(repeated, ["recBank__2.2__2.1"])).toBe(true);
+    expect(isSupporting(repeated, ["recOther"])).toBe(false);
+  });
+
+  it("unticks a quote with only some copies ticked", () => {
+    expect(toggleSupporting(repeated, ["recBank__2.2__2.1"])).toEqual([]);
   });
 });

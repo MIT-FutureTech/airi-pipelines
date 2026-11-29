@@ -17,3 +17,25 @@ export function distinctQuotes(quotes: Quote[]): DistinctQuote[] {
     copies,
   }));
 }
+
+export function isSupporting(
+  quote: DistinctQuote,
+  supportingRecordIds: string[],
+): boolean {
+  return quote.copies.some((copy) =>
+    supportingRecordIds.includes(copy.record_id),
+  );
+}
+
+export function toggleSupporting(
+  quote: DistinctQuote,
+  supportingRecordIds: string[],
+): string[] {
+  const recordIds = quote.copies.map((copy) => copy.record_id);
+  if (isSupporting(quote, supportingRecordIds)) {
+    return supportingRecordIds.filter(
+      (recordId) => !recordIds.includes(recordId),
+    );
+  }
+  return [...supportingRecordIds, ...recordIds];
+}
