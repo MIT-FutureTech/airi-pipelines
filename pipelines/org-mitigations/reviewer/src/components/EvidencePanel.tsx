@@ -299,13 +299,14 @@ function QuoteBlock({
           </Text>
         </Group>
         <Text>{`“${shown.quote}”`}</Text>
-        <Group justify="space-between" wrap="nowrap">
+        <Group justify="space-between">
           <Anchor component="button" type="button" ta="left" onClick={toggle}>
             {isExpanded ? "Hide context" : "Show context"}
           </Anchor>
           <Group gap="xs" wrap="nowrap">
             {shortcut !== null && <Kbd visibleFrom="sm">{shortcut}</Kbd>}
             <Checkbox
+              size="md"
               label="Supports the decision"
               checked={isSupporting}
               onChange={onToggleSupporting}

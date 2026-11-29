@@ -23,6 +23,7 @@ export function DecisionControls({
   return (
     <Stack gap="sm">
       <Radio.Group
+        size="md"
         label={`Does ${companyName} disclose a mitigation of this kind?`}
         value={judgement.decision}
         onChange={(value) =>
@@ -41,6 +42,7 @@ export function DecisionControls({
       </Radio.Group>
       <Textarea
         ref={commentRef}
+        size="md"
         label="Comment"
         autosize
         minRows={2}
