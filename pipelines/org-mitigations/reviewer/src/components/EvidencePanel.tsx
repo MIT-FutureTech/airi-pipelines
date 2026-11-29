@@ -19,12 +19,9 @@ import { type CellSelection, cellQuotes } from "@/lib/cells";
 import { fullLabel, shortLabel } from "@/lib/codes";
 import { formatDate } from "@/lib/dates";
 import { highlightWindow } from "@/lib/highlight";
+import { distinctQuotes } from "@/lib/quotes";
 import type { SaveStatus } from "@/lib/saving";
-import {
-  STRENGTH_COLORS,
-  STRENGTH_LABELS,
-  sortByStrength,
-} from "@/lib/strength";
+import { STRENGTH_COLORS, STRENGTH_LABELS } from "@/lib/strength";
 import type { Code, CompanyDocument, Excerpt, Quote, Span } from "@/lib/types";
 
 const CONTEXT_CHARACTERS = 300;
@@ -65,7 +62,7 @@ export function EvidencePanel({
   onClose,
 }: EvidencePanelProps) {
   const { company, code, mitigations } = selection;
-  const ordered = sortByStrength(cellQuotes(mitigations, quotes));
+  const ordered = distinctQuotes(cellQuotes(mitigations, quotes));
   const commentRef = useRef<HTMLTextAreaElement>(null);
   const decide = (decision: Decision) => {
     onJudgementSave({ ...judgement, decision });
@@ -115,10 +112,10 @@ export function EvidencePanel({
       </AppShell.Section>
       <AppShell.Section grow component={ScrollArea} mt="md">
         <Stack gap="md">
-          {ordered.map((quote) => (
+          {ordered.map(({ shown }) => (
             <QuoteBlock
-              key={quote.evidence_id}
-              quote={quote}
+              key={shown.evidence_id}
+              quote={shown}
               documents={documents}
               excerpts={excerpts}
             />
