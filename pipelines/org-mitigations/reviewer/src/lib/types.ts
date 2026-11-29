@@ -60,6 +60,7 @@ export interface Span {
 }
 
 export interface Quote {
+  record_id: string;
   evidence_id: string;
   mitigation_record_id: string;
   document_id: string;

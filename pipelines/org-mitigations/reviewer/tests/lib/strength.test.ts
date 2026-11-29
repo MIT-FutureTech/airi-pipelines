@@ -5,6 +5,7 @@ import type { Quote, Strength } from "@/lib/types";
 
 function evidence(strength: Strength): Quote {
   return {
+    record_id: "recQuote",
     evidence_id: "Bank__2.2__1.1",
     mitigation_record_id: "recMitigation",
     document_id: "Bank_001",

@@ -30,6 +30,7 @@ function mitigation(
 
 function quote(evidenceId: string, mitigationRecordId: string): Quote {
   return {
+    record_id: `rec${evidenceId}`,
     evidence_id: evidenceId,
     mitigation_record_id: mitigationRecordId,
     document_id: "Bank_001",
