@@ -191,6 +191,7 @@ class TestBuildBundle:
         start = BANK_TEXT.index("reviews")
         assert bundle.quotes == [
             BundleQuote(
+                record_id="recExample_Bank__2.2__1.1",
                 evidence_id="Example_Bank__2.2__1.1",
                 mitigation_record_id="recBankM",
                 document_id="Example_Bank_001",
@@ -200,6 +201,7 @@ class TestBuildBundle:
                 location=Span(start=start, end=start + len("reviews every AI model")),
             ),
             BundleQuote(
+                record_id="recExample_Insurer__2.1__1.1",
                 evidence_id="Example_Insurer__2.1__1.1",
                 mitigation_record_id="recInsurerM",
                 document_id="Example_Insurer_001",

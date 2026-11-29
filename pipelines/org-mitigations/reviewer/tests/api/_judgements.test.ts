@@ -25,7 +25,7 @@ describe("readJudgement", () => {
           Code: ["recDomain22"],
           Decision: "Unsure",
           Comment: "Only a mention.",
-          "Supporting mitigations": ["recMitigation"],
+          "Supporting quotes": ["recQuote"],
         }),
       ),
     ).toEqual({
@@ -33,7 +33,7 @@ describe("readJudgement", () => {
       codeRecordId: "recDomain22",
       decision: "unsure",
       comment: "Only a mention.",
-      supportingMitigationRecordIds: ["recMitigation"],
+      supportingQuoteRecordIds: ["recQuote"],
     });
   });
 
@@ -45,7 +45,7 @@ describe("readJudgement", () => {
       codeRecordId: "recDomain22",
       decision: null,
       comment: "",
-      supportingMitigationRecordIds: [],
+      supportingQuoteRecordIds: [],
     });
   });
 
@@ -75,7 +75,7 @@ const SAVE: SaveJudgementRequest = {
   codeKey: "Domain 2.2",
   decision: "no",
   comment: "Only a mention.",
-  supportingMitigationRecordIds: ["recMitigation"],
+  supportingQuoteRecordIds: ["recQuote"],
 };
 
 describe("judgementFields", () => {
@@ -87,7 +87,7 @@ describe("judgementFields", () => {
       Reviewer: "someone@example.com",
       Decision: "No",
       Comment: "Only a mention.",
-      "Supporting mitigations": ["recMitigation"],
+      "Supporting quotes": ["recQuote"],
     });
   });
 
@@ -117,7 +117,7 @@ describe("parseSaveRequest", () => {
     ["a missing comment", { ...SAVE, comment: undefined }],
     [
       "a mitigation that isn't an ID",
-      { ...SAVE, supportingMitigationRecordIds: [7] },
+      { ...SAVE, supportingQuoteRecordIds: [7] },
     ],
     ["something that isn't an object", "judgement"],
   ])("refuses %s", (_description, body) => {

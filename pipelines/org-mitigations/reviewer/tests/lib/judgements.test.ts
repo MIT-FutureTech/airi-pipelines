@@ -24,7 +24,7 @@ describe("emptyJudgement", () => {
       codeRecordId: "recDomain22",
       decision: null,
       comment: "",
-      supportingMitigationRecordIds: [],
+      supportingQuoteRecordIds: [],
     });
   });
 });
@@ -61,7 +61,7 @@ describe("saveRequest", () => {
       codeKey: "Domain 2.2",
       decision: null,
       comment: "",
-      supportingMitigationRecordIds: [],
+      supportingQuoteRecordIds: [],
     });
   });
 });

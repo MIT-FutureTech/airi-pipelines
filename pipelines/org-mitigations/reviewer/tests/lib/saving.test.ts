@@ -10,7 +10,7 @@ function request(comment: string): SaveJudgementRequest {
     codeKey: "Domain 2.2",
     decision: null,
     comment,
-    supportingMitigationRecordIds: [],
+    supportingQuoteRecordIds: [],
   };
 }
 

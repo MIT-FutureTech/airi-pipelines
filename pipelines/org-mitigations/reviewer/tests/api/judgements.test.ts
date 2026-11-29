@@ -53,7 +53,7 @@ describe("GET /api/judgements", () => {
           codeRecordId: "recDomain22",
           decision: "yes",
           comment: "",
-          supportingMitigationRecordIds: [],
+          supportingQuoteRecordIds: [],
         },
       ],
     });
@@ -114,7 +114,7 @@ describe("PUT /api/judgements", () => {
         codeKey: "Domain 2.2",
         decision: "yes",
         comment: "",
-        supportingMitigationRecordIds: ["recMitigation"],
+        supportingQuoteRecordIds: ["recQuote"],
       }),
       ENV,
     );
@@ -125,7 +125,7 @@ describe("PUT /api/judgements", () => {
       codeRecordId: "recDomain22",
       decision: "yes",
       comment: "",
-      supportingMitigationRecordIds: ["recMitigation"],
+      supportingQuoteRecordIds: ["recQuote"],
     });
     expect(bodies).toEqual([
       {
@@ -139,7 +139,7 @@ describe("PUT /api/judgements", () => {
               Reviewer: "someone@example.com",
               Decision: "Yes",
               Comment: "",
-              "Supporting mitigations": ["recMitigation"],
+              "Supporting quotes": ["recQuote"],
             },
           },
         ],
