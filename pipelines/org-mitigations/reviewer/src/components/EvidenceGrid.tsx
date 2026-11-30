@@ -1,9 +1,17 @@
-import { Stack, Table, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import {
+  Group,
+  Stack,
+  Table,
+  Text,
+  Tooltip,
+  UnstyledButton,
+} from "@mantine/core";
 import type { Decision, Judgement } from "@shared/judgements";
-import type { CSSProperties } from "react";
+import { IconCheck, IconQuestionMark, IconX } from "@tabler/icons-react";
+import type { CSSProperties, ReactNode } from "react";
 import { type CellSelection, cellKey, cellQuotes } from "@/lib/cells";
 import { type CodeGroup, fullLabel, shortLabel } from "@/lib/codes";
-import { DECISION_LABELS, DECISION_MARKS } from "@/lib/judgements";
+import { DECISION_LABELS } from "@/lib/judgements";
 import { distinctQuotes } from "@/lib/quotes";
 import { STRENGTH_COLORS, strongest } from "@/lib/strength";
 import type { Code, Company, Mitigation, Quote } from "@/lib/types";
@@ -112,6 +120,14 @@ export function EvidenceGrid({
 }
 
 const SELECTED_OUTLINE = "inset 0 0 0 3px currentColor";
+const ICON_SIZE = 16;
+const ICON_STROKE = 2.5;
+
+const DECISION_ICONS: Record<Decision, ReactNode> = {
+  yes: <IconCheck size={ICON_SIZE} stroke={ICON_STROKE} />,
+  no: <IconX size={ICON_SIZE} stroke={ICON_STROKE} />,
+  unsure: <IconQuestionMark size={ICON_SIZE} stroke={ICON_STROKE} />,
+};
 
 interface GridCellProps {
   mitigations: Mitigation[] | undefined;
@@ -148,14 +164,14 @@ function GridCell({
         w="100%"
         py="xs"
         fz="sm"
-        ta="center"
         aria-pressed={isSelected}
         aria-label={`${count}, strongest quote ${strength}, ${decided}`}
         onClick={() => onSelect(mitigations)}
       >
-        {decision === null
-          ? quoteCount
-          : `${quoteCount} ${DECISION_MARKS[decision]}`}
+        <Group gap={4} justify="center" wrap="nowrap">
+          {quoteCount}
+          {decision !== null && DECISION_ICONS[decision]}
+        </Group>
       </UnstyledButton>
     </Table.Td>
   );
