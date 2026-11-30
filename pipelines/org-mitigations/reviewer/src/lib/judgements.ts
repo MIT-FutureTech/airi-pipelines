@@ -12,12 +12,6 @@ export const DECISION_LABELS: Record<Decision, string> = {
   unsure: "Unsure",
 };
 
-export const DECISION_MARKS: Record<Decision, string> = {
-  yes: "✓",
-  no: "✗",
-  unsure: "?",
-};
-
 export function parseDecision(value: string): Decision {
   const decision = DECISIONS.find((candidate) => candidate === value);
   if (decision === undefined) {
