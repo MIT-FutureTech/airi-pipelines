@@ -7,7 +7,14 @@ import { createSaveQueue, type SaveStatus } from "@/lib/saving";
 
 const enqueueSave = createSaveQueue(saveJudgement);
 
-export function useJudgements(saved: Judgement[]) {
+export interface JudgementStore {
+  judgements: Map<string, Judgement>;
+  saveStatuses: Map<string, SaveStatus>;
+  change: (judgement: Judgement) => void;
+  save: (judgement: Judgement, companyName: string, codeKey: string) => void;
+}
+
+export function useJudgements(saved: Judgement[]): JudgementStore {
   const [judgements, setJudgements] = useState(() => judgementsByCell(saved));
   const [saveStatuses, setSaveStatuses] = useState(
     () => new Map<string, SaveStatus>(),
