@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cellKey,
   cellQuotes,
+  companiesWithMitigations,
   mitigationsByCell,
   nextCompanyWithMitigations,
   quotesByMitigation,
@@ -94,11 +95,26 @@ describe("cellQuotes", () => {
   });
 });
 
-describe("nextCompanyWithMitigations", () => {
-  function company(companyId: string): Company {
-    return { company_id: companyId, name: companyId, sector: "Banking" };
-  }
+function company(companyId: string): Company {
+  return { company_id: companyId, name: companyId, sector: "Banking" };
+}
 
+describe("companiesWithMitigations", () => {
+  it("keeps the companies with mitigations for the code, in order", () => {
+    const companies = [company("recA"), company("recB"), company("recC")];
+    const cells = new Map([
+      [cellKey("recC", "recModelCards"), [BANK_FIRST]],
+      [cellKey("recA", "recModelCards"), [BANK_FIRST]],
+      [cellKey("recB", "recRedTeaming"), [RETAIL]],
+    ]);
+
+    expect(companiesWithMitigations(companies, cells, "recModelCards")).toEqual(
+      [companies[0], companies[2]],
+    );
+  });
+});
+
+describe("nextCompanyWithMitigations", () => {
   const companies = [
     company("recA"),
     company("recB"),

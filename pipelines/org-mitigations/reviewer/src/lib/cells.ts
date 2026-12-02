@@ -57,6 +57,16 @@ function codeRecordIds(mitigation: Mitigation, taxonomy: Taxonomy): string[] {
   }
 }
 
+export function companiesWithMitigations(
+  companies: Company[],
+  cells: Map<string, Mitigation[]>,
+  codeRecordId: string,
+): Company[] {
+  return companies.filter((company) =>
+    cells.has(cellKey(company.company_id, codeRecordId)),
+  );
+}
+
 export type Direction = "previous" | "next";
 
 export function nextCompanyWithMitigations(
