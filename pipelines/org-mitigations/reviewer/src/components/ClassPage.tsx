@@ -13,6 +13,7 @@ import { IconArrowLeft } from "@tabler/icons-react";
 import { DECISION_ICONS } from "@/components/DecisionIcons";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { NotFound } from "@/components/NotFound";
+import { ProgressSummary } from "@/components/ProgressSummary";
 import { ShortcutsHelp } from "@/components/ShortcutsHelp";
 import {
   cellKey,
@@ -23,6 +24,7 @@ import {
 } from "@/lib/cells";
 import { codeSlug, fullLabel, TAXONOMY_LABELS } from "@/lib/codes";
 import { DECISION_LABELS, emptyJudgement } from "@/lib/judgements";
+import { classProgress, isComplete } from "@/lib/progress";
 import { linkTo, navigate, type Route } from "@/lib/route";
 import { shuffleCompanies } from "@/lib/shuffle";
 import { STRENGTH_COLORS, STRENGTH_LABELS, strongest } from "@/lib/strength";
@@ -89,6 +91,12 @@ export function ClassPage({
     judgements.get(cellKey(company.company_id, code.record_id)) ??
     emptyJudgement(company.company_id, code.record_id);
 
+  const progress = classProgress(
+    companies,
+    code.record_id,
+    judgements,
+    otherReviewers,
+  );
   const isPanelClosed = selected === null;
   return (
     <AppShell
@@ -119,6 +127,16 @@ export function ClassPage({
             <Text fw={600}>No company has mitigations of this kind.</Text>
           ) : (
             <>
+              <Group gap="sm">
+                <Text fw={600}>Reviewed by the team</Text>
+                <ProgressSummary progress={progress} />
+              </Group>
+              {isComplete(progress) && (
+                <Text>
+                  This class has reached its target. You can still review more
+                  of its companies.
+                </Text>
+              )}
               <Text>
                 The companies are in a random order that's the same for
                 everyone. Work down from the top.

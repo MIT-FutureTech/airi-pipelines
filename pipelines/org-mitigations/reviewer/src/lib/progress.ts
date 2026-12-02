@@ -2,7 +2,7 @@ import type { Judgement } from "@shared/judgements";
 import { cellKey } from "@/lib/cells";
 import type { Company } from "@/lib/types";
 
-const TARGET_COMPANIES = 12;
+export const TARGET_COMPANIES = 12;
 
 export interface ClassProgress {
   reviewed: number;

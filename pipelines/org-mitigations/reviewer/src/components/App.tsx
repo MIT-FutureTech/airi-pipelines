@@ -41,7 +41,14 @@ function Reviewer() {
         />
       );
     case "classes":
-      return <ClassListPage bundle={bundle} taxonomy={route.taxonomy} />;
+      return (
+        <ClassListPage
+          bundle={bundle}
+          taxonomy={route.taxonomy}
+          judgements={judgementStore.judgements}
+          otherReviewers={otherReviewers}
+        />
+      );
     case "class": {
       const code = findCode(bundle.codes, route.taxonomy, route.codeSlug);
       if (code === null) {
