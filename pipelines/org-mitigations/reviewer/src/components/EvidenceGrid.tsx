@@ -9,6 +9,7 @@ import {
 import type { Decision, Judgement } from "@shared/judgements";
 import type { CSSProperties } from "react";
 import { DECISION_ICONS } from "@/components/DecisionIcons";
+import { OtherReviewersIcon } from "@/components/OtherReviewersIcon";
 import { type CellSelection, cellKey, cellQuotes } from "@/lib/cells";
 import { type CodeGroup, fullLabel, shortLabel } from "@/lib/codes";
 import { DECISION_LABELS } from "@/lib/judgements";
@@ -123,14 +124,6 @@ export function EvidenceGrid({
 }
 
 const SELECTED_OUTLINE = "inset 0 0 0 3px currentColor";
-const OTHERS_MARK: CSSProperties = {
-  position: "absolute",
-  top: 0,
-  right: 0,
-  borderTop: "10px solid currentColor",
-  borderLeft: "10px solid transparent",
-  pointerEvents: "none",
-};
 
 interface GridCellProps {
   mitigations: Mitigation[] | undefined;
@@ -166,7 +159,6 @@ function GridCell({
       p={0}
       style={{
         ...STRENGTH_COLORS[strength],
-        position: "relative",
         boxShadow: isSelected ? SELECTED_OUTLINE : undefined,
       }}
     >
@@ -181,9 +173,9 @@ function GridCell({
         <Group gap={4} justify="center" wrap="nowrap">
           {quoteCount}
           {decision !== null && DECISION_ICONS[decision]}
+          {otherReviewers > 0 && <OtherReviewersIcon size={16} />}
         </Group>
       </UnstyledButton>
-      {otherReviewers > 0 && <span style={OTHERS_MARK} />}
     </Table.Td>
   );
 }
