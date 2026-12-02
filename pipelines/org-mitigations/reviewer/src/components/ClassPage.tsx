@@ -237,6 +237,13 @@ interface CompanyRowProps {
   route: Route;
 }
 
+// Keeps the open company's row in view as Previous and Next step through the
+// list. Since the function never changes, React calls it only when a row
+// becomes the open one.
+function scrollIntoView(row: HTMLTableRowElement | null) {
+  row?.scrollIntoView({ block: "nearest" });
+}
+
 function CompanyRow({
   company,
   quotes,
@@ -249,6 +256,7 @@ function CompanyRow({
   const { decision } = judgement;
   return (
     <Table.Tr
+      ref={isSelected ? scrollIntoView : undefined}
       bg={isSelected ? "var(--mantine-primary-color-light)" : undefined}
     >
       <Table.Td>
