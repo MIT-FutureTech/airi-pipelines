@@ -32,6 +32,7 @@ interface EvidenceGridProps {
   cells: Map<string, Mitigation[]>;
   quotes: Map<string, Quote[]>;
   judgements: Map<string, Judgement>;
+  otherReviewers: Map<string, number>;
   selection: CellSelection | null;
   onSelect: (selection: CellSelection) => void;
 }
@@ -42,6 +43,7 @@ export function EvidenceGrid({
   cells,
   quotes,
   judgements,
+  otherReviewers,
   selection,
   onSelect,
 }: EvidenceGridProps) {
@@ -101,6 +103,7 @@ export function EvidenceGrid({
                         : cellQuotes(mitigations, quotes)
                     }
                     decision={judgements.get(key)?.decision ?? null}
+                    otherReviewers={otherReviewers.get(key) ?? 0}
                     isSelected={
                       selection?.company.company_id === company.company_id &&
                       selection.code.record_id === code.record_id
@@ -120,11 +123,20 @@ export function EvidenceGrid({
 }
 
 const SELECTED_OUTLINE = "inset 0 0 0 3px currentColor";
+const OTHERS_MARK: CSSProperties = {
+  position: "absolute",
+  top: 0,
+  right: 0,
+  borderTop: "10px solid currentColor",
+  borderLeft: "10px solid transparent",
+  pointerEvents: "none",
+};
 
 interface GridCellProps {
   mitigations: Mitigation[] | undefined;
   quotes: Quote[];
   decision: Decision | null;
+  otherReviewers: number;
   isSelected: boolean;
   onSelect: (mitigations: Mitigation[]) => void;
 }
@@ -133,6 +145,7 @@ function GridCell({
   mitigations,
   quotes,
   decision,
+  otherReviewers,
   isSelected,
   onSelect,
 }: GridCellProps) {
@@ -144,11 +157,16 @@ function GridCell({
   const count = quoteCount === 1 ? "1 quote" : `${quoteCount} quotes`;
   const decided =
     decision === null ? "undecided" : `decided ${DECISION_LABELS[decision]}`;
+  const others =
+    otherReviewers === 0
+      ? ""
+      : `, also reviewed by ${otherReviewers === 1 ? "1 other person" : `${otherReviewers} other people`}`;
   return (
     <Table.Td
       p={0}
       style={{
         ...STRENGTH_COLORS[strength],
+        position: "relative",
         boxShadow: isSelected ? SELECTED_OUTLINE : undefined,
       }}
     >
@@ -157,7 +175,7 @@ function GridCell({
         py="xs"
         fz="sm"
         aria-pressed={isSelected}
-        aria-label={`${count}, strongest quote ${strength}, ${decided}`}
+        aria-label={`${count}, strongest quote ${strength}, ${decided}${others}`}
         onClick={() => onSelect(mitigations)}
       >
         <Group gap={4} justify="center" wrap="nowrap">
@@ -165,6 +183,7 @@ function GridCell({
           {decision !== null && DECISION_ICONS[decision]}
         </Group>
       </UnstyledButton>
+      {otherReviewers > 0 && <span style={OTHERS_MARK} />}
     </Table.Td>
   );
 }

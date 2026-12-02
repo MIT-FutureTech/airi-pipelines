@@ -100,7 +100,8 @@ export function TablePage({
           </Group>
           <Text>
             Click a shaded cell to see the quotes behind it, then record your
-            judgement.
+            judgement. A mark in a cell's corner means someone else has reviewed
+            it.
           </Text>
           <StrengthLegend />
           <SegmentedControl
@@ -121,6 +122,7 @@ export function TablePage({
             cells={cells}
             quotes={quotes}
             judgements={judgements}
+            otherReviewers={otherReviewers}
             selection={selection}
             onSelect={setSelection}
           />
