@@ -15,6 +15,7 @@ import { IconArrowLeft } from "@tabler/icons-react";
 import { DECISION_ICONS } from "@/components/DecisionIcons";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { NotFound } from "@/components/NotFound";
+import { OtherReviewersIcon } from "@/components/OtherReviewersIcon";
 import { ProgressSummary } from "@/components/ProgressSummary";
 import { ShortcutsHelp } from "@/components/ShortcutsHelp";
 import {
@@ -174,7 +175,7 @@ export function ClassPage({
                     <Table.Th>Company</Table.Th>
                     <Table.Th>Strongest quote</Table.Th>
                     <Table.Th>Your decision</Table.Th>
-                    <Table.Th ta="right">Other reviews</Table.Th>
+                    <Table.Th ta="center">Other reviews</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -285,7 +286,14 @@ function CompanyRow({
           </Group>
         )}
       </Table.Td>
-      <Table.Td ta="right">{otherReviewers > 0 && otherReviewers}</Table.Td>
+      <Table.Td>
+        {otherReviewers > 0 && (
+          <Group gap={4} justify="center" wrap="nowrap">
+            <OtherReviewersIcon size={20} />
+            <Text fw={600}>{otherReviewers}</Text>
+          </Group>
+        )}
+      </Table.Td>
     </Table.Tr>
   );
 }
