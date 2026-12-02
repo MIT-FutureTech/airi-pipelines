@@ -10,6 +10,7 @@ import {
 import { companiesWithMitigations, mitigationsByCell } from "@/lib/cells";
 import {
   codeGroups,
+  codeSlug,
   fullLabel,
   parseTaxonomy,
   TAXONOMIES,
@@ -63,7 +64,18 @@ export function ClassListPage({ bundle, taxonomy }: ClassListPageProps) {
               ),
               ...group.codes.map((code) => (
                 <Table.Tr key={code.record_id}>
-                  <Table.Td>{fullLabel(code)}</Table.Td>
+                  <Table.Td>
+                    <Anchor
+                      {...linkTo({
+                        name: "class",
+                        taxonomy,
+                        codeSlug: codeSlug(code),
+                        companyId: null,
+                      })}
+                    >
+                      {fullLabel(code)}
+                    </Anchor>
+                  </Table.Td>
                   <Table.Td ta="right">
                     {
                       companiesWithMitigations(

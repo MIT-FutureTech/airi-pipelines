@@ -2,8 +2,11 @@ import { Alert, Loader } from "@mantine/core";
 import { Suspense, use } from "react";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import { ClassListPage } from "@/components/ClassListPage";
+import { ClassPage } from "@/components/ClassPage";
+import { NotFound } from "@/components/NotFound";
 import { TablePage } from "@/components/TablePage";
 import { getBundle, getJudgements } from "@/lib/api";
+import { findCode } from "@/lib/codes";
 import { useRoute } from "@/lib/route";
 import { useJudgements } from "@/lib/useJudgements";
 
@@ -29,6 +32,21 @@ function Reviewer() {
       return <TablePage bundle={bundle} judgementStore={judgementStore} />;
     case "classes":
       return <ClassListPage bundle={bundle} taxonomy={route.taxonomy} />;
+    case "class": {
+      const code = findCode(bundle.codes, route.taxonomy, route.codeSlug);
+      if (code === null) {
+        return <NotFound />;
+      }
+      return (
+        <ClassPage
+          key={code.record_id}
+          bundle={bundle}
+          code={code}
+          companyId={route.companyId}
+          judgementStore={judgementStore}
+        />
+      );
+    }
   }
 }
 
