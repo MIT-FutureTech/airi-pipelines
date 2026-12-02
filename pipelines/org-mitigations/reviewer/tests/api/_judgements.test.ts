@@ -1,5 +1,6 @@
 import type { AirtableRecord } from "@api/_airtable";
 import {
+  countReviews,
   type JudgementFields,
   judgementFields,
   parseSaveRequest,
@@ -77,6 +78,31 @@ const SAVE: SaveJudgementRequest = {
   comment: "Only a mention.",
   supportingQuoteRecordIds: ["recQuote"],
 };
+
+describe("countReviews", () => {
+  it("counts the reviews of each cell", () => {
+    expect(
+      countReviews([
+        record({ Company: ["recBank"], Code: ["recDomain22"] }),
+        record({ Company: ["recRetail"], Code: ["recDomain22"] }),
+        record({ Company: ["recBank"], Code: ["recDomain22"] }),
+      ]),
+    ).toEqual([
+      { companyId: "recBank", codeRecordId: "recDomain22", otherReviewers: 2 },
+      {
+        companyId: "recRetail",
+        codeRecordId: "recDomain22",
+        otherReviewers: 1,
+      },
+    ]);
+  });
+
+  it("rejects a review without a company", () => {
+    expect(() => countReviews([record({ Code: ["recDomain22"] })])).toThrow(
+      "Judgement recJudgement should link to one Company, not 0",
+    );
+  });
+});
 
 describe("judgementFields", () => {
   it("keys the judgement by company, code and user", () => {
