@@ -2,7 +2,17 @@ import { type MouseEvent, useSyncExternalStore } from "react";
 import { TAXONOMIES } from "@/lib/codes";
 import type { Taxonomy } from "@/lib/types";
 
-export type Route = { name: "table" } | { name: "classes"; taxonomy: Taxonomy };
+export type Route =
+  | { name: "table" }
+  | { name: "classes"; taxonomy: Taxonomy }
+  | {
+      name: "class";
+      taxonomy: Taxonomy;
+      codeSlug: string;
+      companyId: string | null;
+    };
+
+export type HistoryChange = "push" | "replace";
 
 const TAXONOMY_PATHS: Record<Taxonomy, string> = {
   Domain: "domains",
@@ -14,12 +24,27 @@ export function useRoute(): Route {
   return parseRoute(useSyncExternalStore(subscribe, getSnapshot));
 }
 
-export function navigate(route: Route): void {
-  window.history.pushState(null, "", formatRoute(route));
-  window.scrollTo(0, 0);
+export function navigate(route: Route, change: HistoryChange): void {
+  const isNewPage =
+    pagePath(route) !== pagePath(parseRoute(window.location.href));
+  if (change === "push") {
+    window.history.pushState(null, "", formatRoute(route));
+  } else {
+    window.history.replaceState(null, "", formatRoute(route));
+  }
+  if (isNewPage) {
+    window.scrollTo(0, 0);
+  }
   for (const listener of listeners) {
     listener();
   }
+}
+
+// A class's page stays the same page whichever of its companies is open.
+function pagePath(route: Route): string {
+  return formatRoute(
+    route.name === "class" ? { ...route, companyId: null } : route,
+  );
 }
 
 export interface LinkProps {
@@ -42,7 +67,7 @@ export function linkTo(route: Route): LinkProps {
         return;
       }
       event.preventDefault();
-      navigate(route);
+      navigate(route, "push");
     },
   };
 }
@@ -66,14 +91,17 @@ export function parseRoute(href: string): Route {
   const segments = new URL(href).pathname
     .split("/")
     .filter((segment) => segment !== "");
-  const [first] = segments;
+  const [first, codeSlug, companyId] = segments.map(decodeURIComponent);
   const taxonomy = TAXONOMIES.find(
     (candidate) => TAXONOMY_PATHS[candidate] === first,
   );
-  if (taxonomy !== undefined) {
+  if (taxonomy === undefined || segments.length > 3) {
+    return { name: "table" };
+  }
+  if (codeSlug === undefined) {
     return { name: "classes", taxonomy };
   }
-  return { name: "table" };
+  return { name: "class", taxonomy, codeSlug, companyId: companyId ?? null };
 }
 
 export function formatRoute(route: Route): string {
@@ -82,5 +110,11 @@ export function formatRoute(route: Route): string {
       return "/table";
     case "classes":
       return `/${TAXONOMY_PATHS[route.taxonomy]}`;
+    case "class": {
+      const classPath = `/${TAXONOMY_PATHS[route.taxonomy]}/${encodeURIComponent(route.codeSlug)}`;
+      return route.companyId === null
+        ? classPath
+        : `${classPath}/${encodeURIComponent(route.companyId)}`;
+    }
   }
 }

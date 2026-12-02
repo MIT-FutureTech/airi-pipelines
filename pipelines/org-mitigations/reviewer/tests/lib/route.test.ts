@@ -12,6 +12,13 @@ const ROUTES: Route[] = [
   { name: "classes", taxonomy: "Domain" },
   { name: "classes", taxonomy: "Instrument" },
   { name: "classes", taxonomy: "Practice" },
+  { name: "class", taxonomy: "Domain", codeSlug: "2.1", companyId: null },
+  {
+    name: "class",
+    taxonomy: "Practice",
+    codeSlug: "model-cards",
+    companyId: "recBank",
+  },
 ];
 
 describe("parseRoute", () => {
@@ -27,6 +34,21 @@ describe("parseRoute", () => {
     });
   });
 
+  it("reads a class, with or without one of its companies", () => {
+    expect(parse("/domains/2.1")).toEqual({
+      name: "class",
+      taxonomy: "Domain",
+      codeSlug: "2.1",
+      companyId: null,
+    });
+    expect(parse("/practices/model-cards/recBank")).toEqual({
+      name: "class",
+      taxonomy: "Practice",
+      codeSlug: "model-cards",
+      companyId: "recBank",
+    });
+  });
+
   it("reads the table", () => {
     expect(parse("/table")).toEqual({ name: "table" });
   });
@@ -34,6 +56,9 @@ describe("parseRoute", () => {
   it("falls back to the table for a path it doesn't know", () => {
     expect(parse("/")).toEqual({ name: "table" });
     expect(parse("/nowhere")).toEqual({ name: "table" });
+    expect(parse("/practices/model-cards/recBank/more")).toEqual({
+      name: "table",
+    });
   });
 
   it("ignores a trailing slash", () => {

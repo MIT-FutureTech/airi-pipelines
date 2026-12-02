@@ -39,7 +39,10 @@ export function ClassListPage({ bundle, taxonomy }: ClassListPageProps) {
           }))}
           value={taxonomy}
           onChange={(value) =>
-            navigate({ name: "classes", taxonomy: parseTaxonomy(value) })
+            navigate(
+              { name: "classes", taxonomy: parseTaxonomy(value) },
+              "push",
+            )
           }
         />
         <Table>
