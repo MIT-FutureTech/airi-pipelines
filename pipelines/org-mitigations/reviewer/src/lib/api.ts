@@ -1,12 +1,14 @@
 import type {
   Judgement,
   JudgementsResponse,
+  ReviewCountsResponse,
   SaveJudgementRequest,
 } from "@shared/judgements";
 import type { Bundle } from "@/lib/types";
 
 const BUNDLE_PATH = "/data/bundle.json";
 const JUDGEMENTS_PATH = "/api/judgements";
+const REVIEW_COUNTS_PATH = "/api/review-counts";
 
 async function fetchJson<T>(path: string): Promise<T> {
   const response = await fetch(path);
@@ -30,6 +32,17 @@ let judgements: Promise<JudgementsResponse> | undefined;
 export function getJudgements(): Promise<JudgementsResponse> {
   judgements ??= fetchJson<JudgementsResponse>(JUDGEMENTS_PATH);
   return judgements;
+}
+
+export function fetchReviewCounts(): Promise<ReviewCountsResponse> {
+  return fetchJson<ReviewCountsResponse>(REVIEW_COUNTS_PATH);
+}
+
+let reviewCounts: Promise<ReviewCountsResponse> | undefined;
+
+export function getReviewCounts(): Promise<ReviewCountsResponse> {
+  reviewCounts ??= fetchReviewCounts();
+  return reviewCounts;
 }
 
 export async function saveJudgement(
