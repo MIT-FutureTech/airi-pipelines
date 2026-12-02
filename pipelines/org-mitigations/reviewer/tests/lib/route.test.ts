@@ -53,12 +53,13 @@ describe("parseRoute", () => {
     expect(parse("/table")).toEqual({ name: "table" });
   });
 
-  it("falls back to the table for a path it doesn't know", () => {
-    expect(parse("/")).toEqual({ name: "table" });
-    expect(parse("/nowhere")).toEqual({ name: "table" });
-    expect(parse("/practices/model-cards/recBank/more")).toEqual({
-      name: "table",
-    });
+  it("falls back to the practices for a path it doesn't know", () => {
+    const practices: Route = { name: "classes", taxonomy: "Practice" };
+
+    expect(parse("/")).toEqual(practices);
+    expect(parse("/nowhere")).toEqual(practices);
+    expect(parse("/table/more")).toEqual(practices);
+    expect(parse("/practices/model-cards/recBank/more")).toEqual(practices);
   });
 
   it("ignores a trailing slash", () => {

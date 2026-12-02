@@ -1,4 +1,5 @@
 import {
+  Anchor,
   AppShell,
   Group,
   SegmentedControl,
@@ -7,6 +8,7 @@ import {
   Title,
 } from "@mantine/core";
 import { useHotkeys } from "@mantine/hooks";
+import { IconArrowLeft } from "@tabler/icons-react";
 import { useState } from "react";
 import { EvidenceGrid } from "@/components/EvidenceGrid";
 import { EvidencePanel } from "@/components/EvidencePanel";
@@ -27,6 +29,7 @@ import {
   TAXONOMY_LABELS,
 } from "@/lib/codes";
 import { emptyJudgement } from "@/lib/judgements";
+import { linkTo } from "@/lib/route";
 import type { Bundle, Company, Taxonomy } from "@/lib/types";
 import type { JudgementStore } from "@/lib/useJudgements";
 
@@ -94,6 +97,12 @@ export function TablePage({
     >
       <AppShell.Main>
         <Stack>
+          <Anchor {...linkTo({ name: "classes", taxonomy })}>
+            <Group gap={4} wrap="nowrap">
+              <IconArrowLeft size={18} />
+              {`All ${TAXONOMY_LABELS[taxonomy].toLowerCase()}`}
+            </Group>
+          </Anchor>
           <Group gap="md" wrap="nowrap">
             <Title order={2}>Organization Mitigations Reviewer</Title>
             <ShortcutsHelp />

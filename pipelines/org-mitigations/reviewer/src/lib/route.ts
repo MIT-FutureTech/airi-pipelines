@@ -92,11 +92,14 @@ export function parseRoute(href: string): Route {
     .split("/")
     .filter((segment) => segment !== "");
   const [first, codeSlug, companyId] = segments.map(decodeURIComponent);
+  if (first === "table" && segments.length === 1) {
+    return { name: "table" };
+  }
   const taxonomy = TAXONOMIES.find(
     (candidate) => TAXONOMY_PATHS[candidate] === first,
   );
   if (taxonomy === undefined || segments.length > 3) {
-    return { name: "table" };
+    return { name: "classes", taxonomy: "Practice" };
   }
   if (codeSlug === undefined) {
     return { name: "classes", taxonomy };
