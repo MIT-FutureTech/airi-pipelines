@@ -1,6 +1,7 @@
 import {
   Anchor,
   Container,
+  Group,
   SegmentedControl,
   Stack,
   Table,
@@ -8,6 +9,7 @@ import {
   Title,
 } from "@mantine/core";
 import type { Judgement } from "@shared/judgements";
+import { IconTable } from "@tabler/icons-react";
 import { ProgressSummary } from "@/components/ProgressSummary";
 import { companiesWithMitigations, mitigationsByCell } from "@/lib/cells";
 import {
@@ -44,6 +46,12 @@ export function ClassListPage({
   return (
     <Container size="md" py="md">
       <Stack>
+        <Anchor {...linkTo({ name: "table" })}>
+          <Group gap={4} wrap="nowrap">
+            <IconTable size={18} />
+            See every class side by side in a table
+          </Group>
+        </Anchor>
         <Title order={2}>Organization Mitigations Reviewer</Title>
         <Text>
           {`Each class needs ${TARGET_COMPANIES} of its companies reviewed by someone on the team, or all of them if it has fewer. Pick a class that isn't finished, then review companies from the top of its list.`}
@@ -102,9 +110,6 @@ export function ClassListPage({
             ])}
           </Table.Tbody>
         </Table>
-        <Anchor {...linkTo({ name: "table" })}>
-          See every class side by side in a table
-        </Anchor>
       </Stack>
     </Container>
   );
