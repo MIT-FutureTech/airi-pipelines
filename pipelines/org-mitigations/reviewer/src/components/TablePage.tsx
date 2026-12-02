@@ -10,6 +10,7 @@ import {
 import { useHotkeys } from "@mantine/hooks";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useState } from "react";
+import { CellIconLegend } from "@/components/CellIconLegend";
 import { EvidenceGrid } from "@/components/EvidenceGrid";
 import { EvidencePanel } from "@/components/EvidencePanel";
 import { ShortcutsHelp } from "@/components/ShortcutsHelp";
@@ -109,10 +110,12 @@ export function TablePage({
           </Group>
           <Text>
             Click a shaded cell to see the quotes behind it, then record your
-            judgement. A mark in a cell's corner means someone else has reviewed
-            it.
+            judgement.
           </Text>
-          <StrengthLegend />
+          <Group align="flex-start" gap="xl">
+            <StrengthLegend />
+            <CellIconLegend />
+          </Group>
           <SegmentedControl
             aria-label="Taxonomy"
             data={TAXONOMIES.map((value) => ({
