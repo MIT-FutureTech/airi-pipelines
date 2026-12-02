@@ -1,6 +1,8 @@
 import {
   Anchor,
   AppShell,
+  Box,
+  Button,
   Group,
   Stack,
   Table,
@@ -24,7 +26,7 @@ import {
 } from "@/lib/cells";
 import { codeSlug, fullLabel, TAXONOMY_LABELS } from "@/lib/codes";
 import { DECISION_LABELS, emptyJudgement } from "@/lib/judgements";
-import { classProgress, isComplete } from "@/lib/progress";
+import { classProgress, isComplete, isReviewed } from "@/lib/progress";
 import { linkTo, navigate, type Route } from "@/lib/route";
 import { shuffleCompanies } from "@/lib/shuffle";
 import { STRENGTH_COLORS, STRENGTH_LABELS, strongest } from "@/lib/strength";
@@ -97,6 +99,15 @@ export function ClassPage({
     judgements,
     otherReviewers,
   );
+  const firstUnreviewed =
+    companies.find(
+      (company) =>
+        !isReviewed(
+          cellKey(company.company_id, code.record_id),
+          judgements,
+          otherReviewers,
+        ),
+    ) ?? null;
   const isPanelClosed = selected === null;
   return (
     <AppShell
@@ -139,8 +150,24 @@ export function ClassPage({
               )}
               <Text>
                 The companies are in a random order that's the same for
-                everyone. Work down from the top.
+                everyone. Work down from the top. Review next takes you to the
+                first company nobody has reviewed yet.
               </Text>
+              <Box>
+                {firstUnreviewed === null ? (
+                  <Button disabled>Every company has a review</Button>
+                ) : (
+                  <Button
+                    component="a"
+                    h="auto"
+                    py={6}
+                    styles={{ label: { whiteSpace: "normal" } }}
+                    {...linkTo(route(firstUnreviewed))}
+                  >
+                    {`Review next: ${firstUnreviewed.name}`}
+                  </Button>
+                )}
+              </Box>
               <Table>
                 <Table.Thead>
                   <Table.Tr>
