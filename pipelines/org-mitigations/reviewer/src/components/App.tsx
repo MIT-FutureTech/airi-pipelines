@@ -7,9 +7,9 @@ import { NotFound } from "@/components/NotFound";
 import { TablePage } from "@/components/TablePage";
 import { getBundle, getJudgements, getReviewCounts } from "@/lib/api";
 import { findCode } from "@/lib/codes";
-import { otherReviewersByCell } from "@/lib/judgements";
-import { useRoute } from "@/lib/route";
+import { pagePath, useRoute } from "@/lib/route";
 import { useJudgements } from "@/lib/useJudgements";
+import { useOtherReviewers } from "@/lib/useOtherReviewers";
 
 export function App() {
   return (
@@ -29,8 +29,11 @@ function Reviewer() {
   const saved = use(judgementsRequest);
   const reviewCounts = use(reviewCountsRequest);
   const judgementStore = useJudgements(saved.judgements);
-  const otherReviewers = otherReviewersByCell(reviewCounts.counts);
   const route = useRoute();
+  const otherReviewers = useOtherReviewers(
+    reviewCounts.counts,
+    pagePath(route),
+  );
   switch (route.name) {
     case "table":
       return (

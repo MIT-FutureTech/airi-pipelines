@@ -41,7 +41,7 @@ export function navigate(route: Route, change: HistoryChange): void {
 }
 
 // A class's page stays the same page whichever of its companies is open.
-function pagePath(route: Route): string {
+export function pagePath(route: Route): string {
   return formatRoute(
     route.name === "class" ? { ...route, companyId: null } : route,
   );
