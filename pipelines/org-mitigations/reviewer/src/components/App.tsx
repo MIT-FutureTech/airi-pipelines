@@ -5,8 +5,9 @@ import { ClassListPage } from "@/components/ClassListPage";
 import { ClassPage } from "@/components/ClassPage";
 import { NotFound } from "@/components/NotFound";
 import { TablePage } from "@/components/TablePage";
-import { getBundle, getJudgements } from "@/lib/api";
+import { getBundle, getJudgements, getReviewCounts } from "@/lib/api";
 import { findCode } from "@/lib/codes";
+import { otherReviewersByCell } from "@/lib/judgements";
 import { useRoute } from "@/lib/route";
 import { useJudgements } from "@/lib/useJudgements";
 
@@ -23,13 +24,22 @@ export function App() {
 function Reviewer() {
   const bundleRequest = getBundle();
   const judgementsRequest = getJudgements();
+  const reviewCountsRequest = getReviewCounts();
   const bundle = use(bundleRequest);
   const saved = use(judgementsRequest);
+  const reviewCounts = use(reviewCountsRequest);
   const judgementStore = useJudgements(saved.judgements);
+  const otherReviewers = otherReviewersByCell(reviewCounts.counts);
   const route = useRoute();
   switch (route.name) {
     case "table":
-      return <TablePage bundle={bundle} judgementStore={judgementStore} />;
+      return (
+        <TablePage
+          bundle={bundle}
+          judgementStore={judgementStore}
+          otherReviewers={otherReviewers}
+        />
+      );
     case "classes":
       return <ClassListPage bundle={bundle} taxonomy={route.taxonomy} />;
     case "class": {
@@ -44,6 +54,7 @@ function Reviewer() {
           code={code}
           companyId={route.companyId}
           judgementStore={judgementStore}
+          otherReviewers={otherReviewers}
         />
       );
     }

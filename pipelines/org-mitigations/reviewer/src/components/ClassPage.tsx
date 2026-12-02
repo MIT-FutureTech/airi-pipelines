@@ -34,6 +34,7 @@ interface ClassPageProps {
   code: Code;
   companyId: string | null;
   judgementStore: JudgementStore;
+  otherReviewers: Map<string, number>;
 }
 
 export function ClassPage({
@@ -41,6 +42,7 @@ export function ClassPage({
   code,
   companyId,
   judgementStore,
+  otherReviewers,
 }: ClassPageProps) {
   const cells = mitigationsByCell(bundle.mitigations, code.taxonomy);
   const quotes = quotesByMitigation(bundle.quotes);
@@ -81,6 +83,8 @@ export function ClassPage({
     }
     return mitigations;
   };
+  const otherReviewersFor = (company: Company): number =>
+    otherReviewers.get(cellKey(company.company_id, code.record_id)) ?? 0;
   const judgementFor = (company: Company): Judgement =>
     judgements.get(cellKey(company.company_id, code.record_id)) ??
     emptyJudgement(company.company_id, code.record_id);
@@ -125,6 +129,7 @@ export function ClassPage({
                     <Table.Th>Company</Table.Th>
                     <Table.Th>Strongest quote</Table.Th>
                     <Table.Th>Your decision</Table.Th>
+                    <Table.Th ta="right">Other reviews</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -134,6 +139,7 @@ export function ClassPage({
                       company={company}
                       quotes={cellQuotes(mitigationsFor(company), quotes)}
                       judgement={judgementFor(company)}
+                      otherReviewers={otherReviewersFor(company)}
                       isSelected={company === selected}
                       route={route(company)}
                     />
@@ -161,6 +167,7 @@ export function ClassPage({
               saveStatuses.get(cellKey(selected.company_id, code.record_id)) ??
               null
             }
+            otherReviewers={otherReviewersFor(selected)}
             previousCompany={companies[index - 1] ?? null}
             nextCompany={companies[index + 1] ?? null}
             onSelectCompany={(company) => navigate(route(company), "replace")}
@@ -180,6 +187,7 @@ interface CompanyRowProps {
   company: Company;
   quotes: Quote[];
   judgement: Judgement;
+  otherReviewers: number;
   isSelected: boolean;
   route: Route;
 }
@@ -188,6 +196,7 @@ function CompanyRow({
   company,
   quotes,
   judgement,
+  otherReviewers,
   isSelected,
   route,
 }: CompanyRowProps) {
@@ -223,6 +232,7 @@ function CompanyRow({
           </Group>
         )}
       </Table.Td>
+      <Table.Td ta="right">{otherReviewers > 0 && otherReviewers}</Table.Td>
     </Table.Tr>
   );
 }

@@ -33,9 +33,14 @@ import type { JudgementStore } from "@/lib/useJudgements";
 interface TablePageProps {
   bundle: Bundle;
   judgementStore: JudgementStore;
+  otherReviewers: Map<string, number>;
 }
 
-export function TablePage({ bundle, judgementStore }: TablePageProps) {
+export function TablePage({
+  bundle,
+  judgementStore,
+  otherReviewers,
+}: TablePageProps) {
   const [taxonomy, setTaxonomy] = useState<Taxonomy>("Domain");
   const cells = mitigationsByCell(bundle.mitigations, taxonomy);
   const quotes = quotesByMitigation(bundle.quotes);
@@ -137,6 +142,7 @@ export function TablePage({ bundle, judgementStore }: TablePageProps) {
               )
             }
             saveStatus={saveStatuses.get(selectedKey) ?? null}
+            otherReviewers={otherReviewers.get(selectedKey) ?? 0}
             previousCompany={neighbour("previous")}
             nextCompany={neighbour("next")}
             onSelectCompany={selectCompany}
