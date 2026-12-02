@@ -7,8 +7,8 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import type { Decision, Judgement } from "@shared/judgements";
-import { IconCheck, IconQuestionMark, IconX } from "@tabler/icons-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
+import { DECISION_ICONS } from "@/components/DecisionIcons";
 import { type CellSelection, cellKey, cellQuotes } from "@/lib/cells";
 import { type CodeGroup, fullLabel, shortLabel } from "@/lib/codes";
 import { DECISION_LABELS } from "@/lib/judgements";
@@ -120,14 +120,6 @@ export function EvidenceGrid({
 }
 
 const SELECTED_OUTLINE = "inset 0 0 0 3px currentColor";
-const ICON_SIZE = 16;
-const ICON_STROKE = 2.5;
-
-const DECISION_ICONS: Record<Decision, ReactNode> = {
-  yes: <IconCheck size={ICON_SIZE} stroke={ICON_STROKE} />,
-  no: <IconX size={ICON_SIZE} stroke={ICON_STROKE} />,
-  unsure: <IconQuestionMark size={ICON_SIZE} stroke={ICON_STROKE} />,
-};
 
 interface GridCellProps {
   mitigations: Mitigation[] | undefined;
