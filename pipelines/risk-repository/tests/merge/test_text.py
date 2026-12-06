@@ -14,6 +14,7 @@ from risk_repository.merge.text import (
     repeats_name,
     says_more,
     strip_heading_code,
+    strip_name_heading,
 )
 
 READABLE_ID = "Doe2025.01"
@@ -89,6 +90,35 @@ class TestStripHeadingCode:
 
     def test_keeps_later_lines(self) -> None:
         assert strip_heading_code("1. Harms\n- Privacy") == "Harms\n- Privacy"
+
+
+class TestStripNameHeading:
+    @pytest.mark.parametrize(
+        ("text", "stripped"),
+        [
+            ("Privacy invasion: Robots record.", "Robots record."),
+            ("Privacy Invasion (Section 7.2): Robots record.", "Robots record."),
+            ("Privacy invasion. Robots record.", "Robots record."),
+            ("Privacy invasion\nRobots record.", "Robots record."),
+            ("Privacy Invasion The robots record.", "The robots record."),
+            ("Privacy-invasion: Robots record.", "Robots record."),
+        ],
+    )
+    def test_strips_a_heading(self, text: str, stripped: str) -> None:
+        assert strip_name_heading(text, "Privacy Invasion") == stripped
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Privacy invasion happens when robots record what they see.",
+            "Privacy Invasion Risks represent what robots record.",
+            "Privacy Invasion (Section 7) examines what robots record.",
+            "Privacy invasion",
+            "Robots record what they see. Privacy invasion: a harm.",
+        ],
+    )
+    def test_keeps_a_passage_without_one(self, text: str) -> None:
+        assert strip_name_heading(text, "Privacy Invasion") == text
 
 
 class TestRepeatsName:

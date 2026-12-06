@@ -32,7 +32,18 @@ _HEADING_CODE = re.compile(
     """,
     re.VERBOSE,
 )
+_AFTER_HEADING = r"""
+    (?:\s*\(Section[^)]*\))?
+    (?:
+        \s*:\s+
+      | \.\s+(?=[A-Z])
+      | [^\S\n]*\n\s*
+      | \s+(?=(?:The|A|An|This|These)\b)
+    )
+    (?=\S)
+"""
 _BRACKETED = re.compile(r"\(([^()]+)\)")
+_NAME_WORD = re.compile(r"\w+")
 _WORD = re.compile(r"[a-z0-9]+")
 
 
@@ -81,6 +92,22 @@ def strip_heading_code(text: str) -> str:
     stripped, count = _HEADING_CODE.subn("", text.strip(), count=1)
     bracketed = _BRACKETED.fullmatch(stripped)
     return bracketed.group(1) if count and bracketed else stripped
+
+
+def strip_name_heading(text: str, name: str) -> str:
+    """Drop a heading that repeats the risk's name from the start of a passage, as in
+    `Misuse (Section 5): For this risk area …` or `Privacy Invasion The privacy …`.
+
+    A name followed by only a space is taken as a heading if the next word starts a
+    sentence the usual way, since it may instead begin a longer title.
+    """
+    words = _NAME_WORD.findall(name)
+    if not words:
+        return text
+    name_pattern = r"\W+".join(map(re.escape, words))
+    heading = re.compile(f"(?i:{name_pattern}){_AFTER_HEADING}", re.VERBOSE)
+    match = heading.match(text)
+    return text[match.end() :] if match else text
 
 
 def repeats_name(text: str, name: str) -> bool:
