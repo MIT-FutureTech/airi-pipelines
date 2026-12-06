@@ -32,7 +32,17 @@ class MergeSettings(
 
     output_dir: Path = Field(
         default=...,
-        description="Directory to write the planned rows and problems to",
+        description="""
+            Directory to write the planned rows and problems to, and the snapshot of
+            merged rows after a write
+        """,
+    )
+    previous_snapshot: Path | None = Field(
+        default=None,
+        description="""
+            Snapshot directory the last write saved. Required for a write once
+            production holds merged rows; the write is refused if they have changed.
+        """,
     )
     staff_alias: dict[str, str] = Field(
         default={},

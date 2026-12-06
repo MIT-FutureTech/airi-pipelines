@@ -4,6 +4,7 @@ import logging
 from risk_repository.merge.plan import Problem, candidate_papers, plan_merge
 from risk_repository.merge.report import summarize, write_plan
 from risk_repository.merge.settings import MergeSettings
+from risk_repository.merge.snapshot import load_snapshot
 from risk_repository.merge.sources import (
     fetch_extractions,
     fetch_production_documents,
@@ -95,6 +96,10 @@ async def main() -> None:
                     table_name=settings.production_risks_table,
                 ),
                 taxonomy=taxonomy,
+                last_merged=load_snapshot(settings.previous_snapshot)
+                if settings.previous_snapshot is not None
+                else None,
+                snapshot_dir=settings.output_dir / "snapshot",
             )
 
 

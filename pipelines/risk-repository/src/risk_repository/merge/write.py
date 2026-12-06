@@ -1,5 +1,6 @@
 import logging
 from collections.abc import Mapping, Sequence
+from pathlib import Path
 
 from pydantic import BaseModel
 
@@ -11,7 +12,12 @@ from risk_repository.merge.plan import (
     Problem,
     Severity,
 )
-from risk_repository.merge.snapshot import Snapshot, compare_records
+from risk_repository.merge.snapshot import (
+    Snapshot,
+    SnapshotRecord,
+    compare_records,
+    save_snapshot,
+)
 from risk_repository.merge.taxonomy import Taxonomy
 from risk_repository.restructure.write import BlockedPlanError, ensure_tree_fields
 from toolbox.airtable import FieldSpec, JsonObject, Table, UpdateRecord
@@ -223,6 +229,26 @@ def parent_updates(
     ]
 
 
+async def take_snapshot(documents: Table, risks: Table) -> Snapshot:
+    """Read the rows earlier runs wrote: every risk with a source ID, and its document."""
+    merged_risks = [
+        SnapshotRecord(id=record.id, fields=record.fields)
+        async for record in risks.iterate(formula=f"{{{SOURCE_ID_FIELD}}} != ''")
+    ]
+    document_ids: set[str] = set()
+    for risk in merged_risks:
+        links = risk.fields["Document_ID"]
+        if not isinstance(links, list) or len(links) != 1:
+            raise ValueError(f"Merged risk {risk.id} has document {links!r}")
+        document_ids.add(str(links[0]))
+    merged_documents = [
+        SnapshotRecord(id=record.id, fields=record.fields)
+        async for record in documents.iterate()
+        if record.id in document_ids
+    ]
+    return Snapshot(documents=tuple(merged_documents), risks=tuple(merged_risks))
+
+
 async def apply_merge(
     plans: Sequence[PaperPlan],
     problems: Sequence[Problem],
@@ -230,16 +256,21 @@ async def apply_merge(
     documents: Table,
     risks: Table,
     taxonomy: Taxonomy,
+    last_merged: Snapshot | None,
+    snapshot_dir: Path,
 ) -> None:
-    """Copy every paper into production, updating anything an earlier run copied."""
+    """Copy every paper into production, updating anything an earlier run copied.
+
+    Refuses to write if the rows an earlier run copied have changed since `last_merged`
+    was taken. Afterwards, saves a snapshot of every merged row to `snapshot_dir`.
+    """
     check_ready(plans, problems)
     await ensure_tree_fields(risks)
     await risks.ensure_fields({SOURCE_ID_FIELD: FieldSpec(type="singleLineText")})
+    current = await take_snapshot(documents, risks)
+    check_unchanged(last_merged, current)
     existing = {
-        str(record.fields[SOURCE_ID_FIELD]): record.id
-        async for record in risks.iterate(
-            formula=f"{{{SOURCE_ID_FIELD}}} != ''", fields=[SOURCE_ID_FIELD]
-        )
+        str(record.fields[SOURCE_ID_FIELD]): record.id for record in current.risks
     }
 
     for plan in plans:
@@ -266,6 +297,9 @@ async def apply_merge(
                 f"{plan.document.quick_ref}: production has risks the plan no longer "
                 + f"has: {', '.join(writes.stale)}"
             )
+
+    save_snapshot(await take_snapshot(documents, risks), snapshot_dir)
+    logger.info(f"Saved a snapshot of the merged rows to {snapshot_dir}")
 
 
 async def _write_document(documents: Table, document: PlannedDocument) -> str:
