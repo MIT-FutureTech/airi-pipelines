@@ -9,12 +9,17 @@ logger = logging.getLogger(__name__)
 
 
 class ExportDocument(BaseModel, frozen=True, validate_by_name=True):
-    """A row of the production Documents table."""
+    """A row of the production Documents table.
+
+    `live` marks a document whose risks are part of the public dataset. Airtable
+    leaves out a checkbox that is not ticked.
+    """
 
     record_id: str
     quick_ref: str = Field(validation_alias="QuickRef")
     paper_id: int = Field(validation_alias="PaperID")
     title: str = Field(validation_alias="DocTitle")
+    live: bool = Field(default=False, validation_alias="Live")
 
 
 class ExportRisk(BaseModel, frozen=True, validate_by_name=True):

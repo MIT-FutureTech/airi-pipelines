@@ -43,6 +43,8 @@ async def main() -> None:
     for entry_type in EntryType:
         print(f"  {types[entry_type]:>6} {entry_type}")
     print(f"  {sum(entry.is_risk for entry in entries):>6} rows are risks")
+    unpublished = sum(not document.live for document in documents)
+    print(f"Left out {unpublished} documents that are not live, and their risks")
 
 
 if __name__ == "__main__":

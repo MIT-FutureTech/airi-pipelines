@@ -88,7 +88,7 @@ def build_entries(
     risks: Iterable[ExportRisk],
     taxonomy: TaxonomyRecords,
 ) -> list[Entry]:
-    """Lay out the published database.
+    """Lay out the published database: the live documents and their risks.
 
     Each document comes first, then its risks and groups depth first, each followed
     by its evidence.
@@ -103,9 +103,12 @@ def build_entries(
     keyed: list[tuple[tuple[int, tuple[int, ...], int], Entry]] = [
         ((document.paper_id, (0, 0), 0), _document_entry(document))
         for document in documents_by_id.values()
+        if document.live
     ]
     for risk in all_risks:
         document = _document(risk, documents_by_id)
+        if not document.live:
+            continue
         path = _path(risk.ev_id, document.paper_id)
         parent_id = parent_ids[risk.record_id]
         entry = _risk_entry(

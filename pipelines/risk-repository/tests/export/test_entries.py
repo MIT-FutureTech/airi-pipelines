@@ -56,12 +56,14 @@ DEEP = ExportDocument(
     quick_ref="Nakamura2026",
     paper_id=80,
     title="Deep Taxonomy of Frontier Model Risks",
+    live=True,
 )
 TWO_LEVEL = ExportDocument(
     record_id="recTwoLevel",
     quick_ref="Okonkwo2026",
     paper_id=81,
     title="A Two-Level Survey of Deployment Risks",
+    live=True,
 )
 
 
@@ -230,6 +232,24 @@ class TestBuildEntries:
         write_entries(build_entries([TWO_LEVEL, DEEP], shuffled, TAXONOMY), output)
 
         assert output.read_text() == SAMPLE.read_text()
+
+    def test_leaves_out_a_document_that_is_not_live(self) -> None:
+        draft = ExportDocument(
+            record_id="recDraft",
+            quick_ref="Lindqvist2026",
+            paper_id=82,
+            title="Risks Still Under Review",
+            live=False,
+        )
+        risks = [
+            *FIXTURE_RISKS,
+            risk("82.01.00", "Unreviewed harms", document=draft),
+            risk("82.01.01", "Unreviewed harm", parent="82.01.00", document=draft),
+        ]
+
+        entries = build_entries([TWO_LEVEL, DEEP, draft], risks, TAXONOMY)
+
+        assert {entry.document_id for entry in entries} == {80, 81}
 
     def test_publishes_the_codings_of_a_coded_group(self) -> None:
         group = risk(
