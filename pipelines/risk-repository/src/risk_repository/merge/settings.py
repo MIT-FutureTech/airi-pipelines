@@ -44,6 +44,13 @@ class MergeSettings(
             production holds merged rows; the write is refused if they have changed.
         """,
     )
+    text_answers: Path | None = Field(
+        default=None,
+        description="""
+            A text_questions.csv file an earlier run wrote, with answers filled in as
+            yes or no. Questions left unanswered are reported as problems.
+        """,
+    )
     staff_alias: dict[str, str] = Field(
         default={},
         description="""

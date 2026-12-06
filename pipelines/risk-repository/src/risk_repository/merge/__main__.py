@@ -14,6 +14,7 @@ from risk_repository.merge.sources import (
     fetch_staff,
 )
 from risk_repository.merge.taxonomy import fetch_taxonomy
+from risk_repository.merge.text import read_answers
 from risk_repository.merge.write import apply_merge
 from toolbox.airtable import AirtableClient, Table
 from toolbox.log import configure_logging
@@ -32,6 +33,9 @@ async def main() -> None:
         loggers_to_silence=["httpx"],
     )
     base_id = settings.airtable_base_id
+    text_answers = (
+        read_answers(settings.text_answers) if settings.text_answers is not None else {}
+    )
 
     async with AirtableClient(timeout=settings.airtable_timeout) as airtable:
         screened = await fetch_screened_papers(
@@ -70,9 +74,9 @@ async def main() -> None:
             production_documents=production_documents,
             staff=staff,
             staff_aliases=settings.staff_alias,
-            text_answers={},
+            text_answers=text_answers,
         )
-        write_plan(plans, problems, {}, settings.output_dir)
+        write_plan(plans, problems, text_answers, settings.output_dir)
         print(summarize(plans, problems))
         print(f"\nWrote the plan to {settings.output_dir}")
 
