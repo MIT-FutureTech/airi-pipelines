@@ -130,6 +130,9 @@ class TestCleanName:
     def test_strips_a_code(self) -> None:
         assert clean(name="AITech-1.1: Prompt injection").name == "Prompt injection"
 
+    def test_joins_lines(self) -> None:
+        assert clean(name="Prompt\n injection").name == "Prompt injection"
+
 
 class TestCleanDescription:
     def test_strips_a_code_and_capitalizes(self) -> None:
@@ -170,6 +173,14 @@ class TestShortDescription:
 
     def test_drops_trailing_commas(self) -> None:
         assert clean(description="explicit content,").description == "Explicit content"
+
+    def test_joins_lines(self) -> None:
+        assert clean(description="Explicit\ncontent").description == "Explicit content"
+
+    def test_keeps_the_lines_of_a_long_description(self) -> None:
+        description = f"{LONG_QUOTE}\n- A second point"
+
+        assert clean(description=description).description == description
 
     def test_adds_a_period_to_a_sentence(self) -> None:
         sentence = question(TextCheck.FULL_SENTENCE, "Models obey hidden text")

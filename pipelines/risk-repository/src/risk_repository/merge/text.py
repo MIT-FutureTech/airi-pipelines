@@ -118,13 +118,14 @@ def clean_text(
 
     Heading codes go. The description is the first of the risk's description and its
     supporting quote that says more than the name, or nothing. It starts with a capital
-    letter and, if short, ends with a period only when it is a full sentence. A quote
-    that says more than the description becomes evidence, unless it already is.
+    letter and, if short, is one line that ends with a period only when it is a full
+    sentence. A quote that says more than the description becomes evidence, unless it
+    already is.
 
     Without an answer, a short description is taken not to be a sentence and a quote to
     add to the description.
     """
-    name = strip_heading_code(name)
+    name = _one_line(strip_heading_code(name))
     own = strip_heading_code(description)
     quote = strip_heading_code(supporting_quote)
     questions: list[TextQuestion] = []
@@ -132,7 +133,8 @@ def clean_text(
     cleaned = next((text for text in (own, quote) if not repeats_name(text, name)), "")
     if cleaned:
         cleaned = cleaned[0].upper() + cleaned[1:]
-    if cleaned and len(cleaned) < SHORT:
+    if cleaned and len(_one_line(cleaned)) < SHORT:
+        cleaned = _one_line(cleaned)
         sentence = TextQuestion(
             source_readable_id=source_readable_id,
             check=TextCheck.FULL_SENTENCE,
@@ -193,6 +195,10 @@ def _contains(whole: list[str], part: list[str]) -> bool:
     return any(
         whole[start : start + width] == part for start in range(len(whole) - width + 1)
     )
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
 
 
 def _words(text: str) -> list[str]:
