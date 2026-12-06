@@ -1,0 +1,170 @@
+import re
+from collections.abc import Mapping, Sequence
+from difflib import SequenceMatcher
+from enum import StrEnum
+
+from pydantic import BaseModel
+
+from risk_repository.merge.evidence import EvidenceItem
+
+SHORT = 60
+SIMILAR = 0.9
+
+_HEADING_CODE = re.compile(
+    r"""
+    ^(?:
+        (?:
+            \#\d+                                        # #4
+          | [IVX]+(?:/[A-Z0-9]+)+\.                      # III/D/2.
+          | [A-Za-z]*(?:-[A-Za-z]+)*-?\d+(?:\.\d+)*[.:]  # 4.  T11.  AITech-7.1:  CT-DR-2:
+        )\s+
+      | \d+(?:\.\d+)+\s+(?=[A-Z])                        # 3.4 Security
+    )
+    (?=\S)
+    """,
+    re.VERBOSE,
+)
+_BRACKETED = re.compile(r"\(([^()]+)\)")
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+class TextCheck(StrEnum):
+    FULL_SENTENCE = "full sentence"
+    QUOTE_ADDS = "quote adds to description"
+
+
+class AnswerKey(BaseModel, frozen=True):
+    """What an answer is matched on: the text's words, so that edits to case, spacing
+    or punctuation keep the answer."""
+
+    source_readable_id: str
+    check: TextCheck
+    words: tuple[str, ...]
+
+
+class TextQuestion(BaseModel, frozen=True):
+    """A judgement about one risk's text that the clean-up leaves to a person."""
+
+    source_readable_id: str
+    check: TextCheck
+    text: str
+
+    @property
+    def key(self) -> AnswerKey:
+        return AnswerKey(
+            source_readable_id=self.source_readable_id,
+            check=self.check,
+            words=tuple(_words(self.text)),
+        )
+
+
+class CleanedText(BaseModel, frozen=True):
+    """`quote` is set when the supporting quote should be the first evidence item."""
+
+    name: str
+    description: str
+    quote: EvidenceItem | None
+    questions: tuple[TextQuestion, ...]
+
+
+def strip_heading_code(text: str) -> str:
+    """Drop the section number or code a paper puts before a heading, as in `4.1 Bias`,
+    and the brackets around a heading that follows one, as in `#12 (Defamation)`."""
+    stripped, count = _HEADING_CODE.subn("", text.strip(), count=1)
+    bracketed = _BRACKETED.fullmatch(stripped)
+    return bracketed.group(1) if count and bracketed else stripped
+
+
+def repeats_name(text: str, name: str) -> bool:
+    """Whether `text` says nothing but some or all of `name`, ignoring case and
+    punctuation."""
+    return _contains(_words(name), _words(text))
+
+
+def says_more(quote: str, description: str) -> bool:
+    """Whether a quote adds to a description.
+
+    It does not if one holds the other, if they differ only in wording, or if the quote
+    is short enough to be a heading.
+    """
+    quote_words, description_words = _words(quote), _words(description)
+    if (
+        len(quote) < SHORT
+        or _contains(quote_words, description_words)
+        or _contains(description_words, quote_words)
+    ):
+        return False
+    return SequenceMatcher(None, description_words, quote_words).ratio() < SIMILAR
+
+
+def clean_text(
+    *,
+    source_readable_id: str,
+    name: str,
+    description: str,
+    supporting_quote: str,
+    page: int | None,
+    evidence: Sequence[EvidenceItem],
+    answers: Mapping[AnswerKey, bool],
+) -> CleanedText:
+    """Tidy a new risk's name and description.
+
+    Heading codes go. The description is the first of the risk's description and its
+    supporting quote that says more than the name, or nothing. It starts with a capital
+    letter and, if short, ends with a period only when it is a full sentence. A quote
+    that says more than the description becomes evidence, unless it already is.
+
+    Without an answer, a short description is taken not to be a sentence and a quote to
+    add to the description.
+    """
+    name = strip_heading_code(name)
+    own = strip_heading_code(description)
+    quote = strip_heading_code(supporting_quote)
+    questions: list[TextQuestion] = []
+
+    cleaned = next((text for text in (own, quote) if not repeats_name(text, name)), "")
+    if cleaned:
+        cleaned = cleaned[0].upper() + cleaned[1:]
+    if cleaned and len(cleaned) < SHORT:
+        sentence = TextQuestion(
+            source_readable_id=source_readable_id,
+            check=TextCheck.FULL_SENTENCE,
+            text=cleaned,
+        )
+        questions.append(sentence)
+        cleaned = cleaned.rstrip(".,;:")
+        if answers.get(sentence.key, False):
+            cleaned += "."
+
+    first_evidence = None
+    if (
+        not repeats_name(own, name)
+        and says_more(quote, own)
+        and not any(_contains(_words(item.quote), _words(quote)) for item in evidence)
+    ):
+        adds = TextQuestion(
+            source_readable_id=source_readable_id,
+            check=TextCheck.QUOTE_ADDS,
+            text=quote,
+        )
+        questions.append(adds)
+        if answers.get(adds.key, True):
+            first_evidence = EvidenceItem(text="", page=page, quote=quote)
+
+    return CleanedText(
+        name=name,
+        description=cleaned,
+        quote=first_evidence,
+        questions=tuple(questions),
+    )
+
+
+def _contains(whole: list[str], part: list[str]) -> bool:
+    width = len(part)
+    return any(
+        whole[start : start + width] == part for start in range(len(whole) - width + 1)
+    )
+
+
+def _words(text: str) -> list[str]:
+    return _WORD.findall(text.lower().replace("&", " and "))
