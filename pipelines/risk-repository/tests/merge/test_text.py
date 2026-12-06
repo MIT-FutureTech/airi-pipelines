@@ -1,3 +1,6 @@
+import csv
+from pathlib import Path
+
 import pytest
 
 from risk_repository.merge.evidence import EvidenceItem
@@ -7,6 +10,7 @@ from risk_repository.merge.text import (
     TextCheck,
     TextQuestion,
     clean_text,
+    read_answers,
     repeats_name,
     says_more,
     strip_heading_code,
@@ -232,3 +236,36 @@ class TestQuote:
         )
 
         assert cleaned.quote is None
+
+
+class TestReadAnswers:
+    def write(self, path: Path, *rows: tuple[str, str, str]) -> Path:
+        with path.open("w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(["Source_ReadableId", "Name", "Check", "Text", "Answer"])
+            for check, text, answer in rows:
+                writer.writerow([READABLE_ID, "Prompt injection", check, text, answer])
+        return path
+
+    def test_reads_yes_and_no(self, tmp_path: Path) -> None:
+        path = self.write(
+            tmp_path / "answers.csv",
+            ("full sentence", "Models obey hidden text.", "yes"),
+            ("quote adds to description", LONG_QUOTE, " No "),
+        )
+
+        assert read_answers(path) == {
+            question(TextCheck.FULL_SENTENCE, "Models obey hidden text.").key: True,
+            question(TextCheck.QUOTE_ADDS, LONG_QUOTE).key: False,
+        }
+
+    def test_skips_blank_answers(self, tmp_path: Path) -> None:
+        path = self.write(tmp_path / "answers.csv", ("full sentence", "Text", ""))
+
+        assert read_answers(path) == {}
+
+    def test_rejects_another_answer(self, tmp_path: Path) -> None:
+        path = self.write(tmp_path / "answers.csv", ("full sentence", "Text", "maybe"))
+
+        with pytest.raises(ValueError, match="'maybe' is not yes or no"):
+            read_answers(path)

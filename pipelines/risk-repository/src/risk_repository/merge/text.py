@@ -1,7 +1,9 @@
+import csv
 import re
 from collections.abc import Mapping, Sequence
 from difflib import SequenceMatcher
 from enum import StrEnum
+from pathlib import Path
 
 from pydantic import BaseModel
 
@@ -9,6 +11,11 @@ from risk_repository.merge.evidence import EvidenceItem
 
 SHORT = 60
 SIMILAR = 0.9
+READABLE_ID_COLUMN = "Source_ReadableId"
+CHECK_COLUMN = "Check"
+TEXT_COLUMN = "Text"
+ANSWER_COLUMN = "Answer"
+ANSWERS = {"yes": True, "no": False}
 
 _HEADING_CODE = re.compile(
     r"""
@@ -157,6 +164,28 @@ def clean_text(
         quote=first_evidence,
         questions=tuple(questions),
     )
+
+
+def read_answers(path: Path) -> dict[AnswerKey, bool]:
+    """Read the answered questions in a CSV file, skipping those left blank."""
+    answers: dict[AnswerKey, bool] = {}
+    with path.open(newline="") as file:
+        for row in csv.DictReader(file):
+            answer = row[ANSWER_COLUMN].strip().lower()
+            if not answer:
+                continue
+            if answer not in ANSWERS:
+                raise ValueError(
+                    f"{row[READABLE_ID_COLUMN]}: {row[ANSWER_COLUMN]!r} is not "
+                    + " or ".join(ANSWERS)
+                )
+            question = TextQuestion(
+                source_readable_id=row[READABLE_ID_COLUMN],
+                check=TextCheck(row[CHECK_COLUMN]),
+                text=row[TEXT_COLUMN],
+            )
+            answers[question.key] = ANSWERS[answer]
+    return answers
 
 
 def _contains(whole: list[str], part: list[str]) -> bool:
