@@ -22,6 +22,7 @@ from risk_repository.merge.sources import (
     ScreenedPaper,
     StaffMember,
 )
+from risk_repository.merge.text import AnswerKey, TextQuestion, clean_text
 from risk_repository.merge.tree import (
     PlacedNode,
     TreeNode,
@@ -56,6 +57,7 @@ class ProblemKind(StrEnum):
     UNSTRUCTURED_EVIDENCE = "unstructured evidence"
     NO_LINK = "no DOI or URL"
     UNPARSED_AUTHORS = "unparsed authors"
+    UNCHECKED_TEXT = "text not checked"
 
 
 SEVERITIES = {
@@ -74,6 +76,7 @@ SEVERITIES = {
     ProblemKind.UNSTRUCTURED_EVIDENCE: Severity.WARNING,
     ProblemKind.NO_LINK: Severity.WARNING,
     ProblemKind.UNPARSED_AUTHORS: Severity.WARNING,
+    ProblemKind.UNCHECKED_TEXT: Severity.WARNING,
 }
 
 
@@ -115,7 +118,10 @@ class PlannedDocument(BaseModel, frozen=True):
 
 
 class PlannedRisk(BaseModel, frozen=True):
-    """A new row for the production AI Risk Database table."""
+    """A new row for the production AI Risk Database table.
+
+    `questions` are the judgements about its name and description left to a person.
+    """
 
     ev_id: str
     parent_ev_id: str | None
@@ -127,6 +133,7 @@ class PlannedRisk(BaseModel, frozen=True):
     additional_evidence: tuple[EvidenceItem, ...]
     is_leaf: bool
     coding: Coding | None
+    questions: tuple[TextQuestion, ...]
 
 
 class PaperPlan(BaseModel, frozen=True):
@@ -182,6 +189,7 @@ def plan_merge(
     production_documents: Iterable[ProductionDocument],
     staff: Iterable[StaffMember],
     staff_aliases: Mapping[str, str],
+    text_answers: Mapping[AnswerKey, bool],
 ) -> list[PaperPlan]:
     """Plan the production rows for each new paper.
 
@@ -231,6 +239,7 @@ def plan_merge(
                 paper_id=paper_id,
                 risks=paper_risks,
                 verdicts=verdicts,
+                text_answers=text_answers,
             )
             if existing is not None and not copied:
                 document_problems.append(
@@ -341,6 +350,7 @@ def _plan_risks(
     paper_id: int,
     risks: Sequence[RiskRecord],
     verdicts: Mapping[str, Verdict],
+    text_answers: Mapping[AnswerKey, bool],
 ) -> tuple[list[PlannedRisk], list[Problem]]:
     by_id = {risk.record_id: risk for risk in risks}
     problems: list[Problem] = []
@@ -396,8 +406,7 @@ def _plan_risks(
         ):
             report(risk, kind, detail)
 
-        description = risk.description.strip() or risk.supporting_quote.strip()
-        if not description:
+        if not risk.description.strip() and not risk.supporting_quote.strip():
             report(risk, ProblemKind.NO_DESCRIPTION, "No description or quote")
         evidence = parse_evidence(risk.additional_evidence)
         if evidence.unstructured:
@@ -406,6 +415,22 @@ def _plan_risks(
                 ProblemKind.UNSTRUCTURED_EVIDENCE,
                 "Evidence is prose, kept as a single quote with no page",
             )
+        text = clean_text(
+            source_readable_id=risk.readable_id,
+            name=risk.name,
+            description=risk.description,
+            supporting_quote=risk.supporting_quote,
+            page=risk.description_page,
+            evidence=evidence.items,
+            answers=text_answers,
+        )
+        for question in text.questions:
+            if question.key not in text_answers:
+                report(
+                    risk,
+                    ProblemKind.UNCHECKED_TEXT,
+                    f"{question.check}: {question.text}",
+                )
 
         planned.append(
             PlannedRisk(
@@ -413,12 +438,15 @@ def _plan_risks(
                 parent_ev_id=ev_ids[node.parent_id] if node.parent_id else None,
                 quick_ref=quick_ref,
                 source_readable_id=risk.readable_id,
-                name=risk.name,
-                description=description,
+                name=text.name,
+                description=text.description,
                 description_page=risk.description_page,
-                additional_evidence=evidence.items,
+                additional_evidence=(text.quote, *evidence.items)
+                if text.quote
+                else evidence.items,
                 is_leaf=node.is_leaf,
                 coding=verdict.coding if node.is_leaf else None,
+                questions=text.questions,
             )
         )
     return planned, problems

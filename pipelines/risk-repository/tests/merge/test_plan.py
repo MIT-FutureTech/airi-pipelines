@@ -24,8 +24,14 @@ from risk_repository.merge.sources import (
     ScreenedPaper,
     StaffMember,
 )
+from risk_repository.merge.text import AnswerKey, TextCheck, TextQuestion
 
 APPROVED = "model-added, human-approved"
+DESCRIPTION = "A description long enough that nobody need ask whether it is a sentence."
+QUOTE = (
+    "A supporting quote from the paper, long enough and different enough from the "
+    "description to add to it."
+)
 QUICK_REF = "Doe2025"
 CODING = Coding(
     entity=Entity.AI,
@@ -67,7 +73,8 @@ def risk(
     parent: str | None = None,
     quick_ref: str = QUICK_REF,
     origin: str = APPROVED,
-    description: str = "A description.",
+    name: str | None = None,
+    description: str = DESCRIPTION,
     supporting_quote: str = "A quote.",
     evidence: str | None = None,
 ) -> RiskRecord:
@@ -77,7 +84,7 @@ def risk(
             "record_id": f"rec{readable_id}",
             "ReadableId": readable_id,
             "QuickRef": quick_ref,
-            "Name": f"Risk {readable_suffix}",
+            "Name": name or f"Risk {readable_suffix}",
             "Parent": [f"rec{quick_ref}.{parent}"] if parent else [],
             "Description": description,
             "DescriptionPage": 4,
@@ -127,6 +134,7 @@ def plan_one(
     reviews: Sequence[Review] = (),
     *,
     paper: CandidatePaper | None = None,
+    text_answers: dict[AnswerKey, bool] | None = None,
 ) -> PaperPlan:
     [plan] = plan_merge(
         [paper or candidate()],
@@ -135,6 +143,7 @@ def plan_one(
         production_documents=PRODUCTION,
         staff=STAFF,
         staff_aliases={"Ada": "Ada Lovelace"},
+        text_answers=text_answers or {},
     )
     return plan
 
@@ -176,6 +185,7 @@ class TestPlanDocuments:
             production_documents=PRODUCTION,
             staff=STAFF,
             staff_aliases={"Ada": "Ada Lovelace"},
+            text_answers={},
         )
 
         assert [plan.document.paper_id for plan in plans] == [3, 4]
@@ -190,6 +200,7 @@ class TestPlanDocuments:
             production_documents=PRODUCTION,
             staff=STAFF,
             staff_aliases={"Ada": "Ada Lovelace"},
+            text_answers={},
         )
 
         assert [
@@ -226,6 +237,7 @@ class TestPlanDocuments:
             production_documents=[*PRODUCTION, copied],
             staff=STAFF,
             staff_aliases={"Ada": "Ada Lovelace"},
+            text_answers={},
         )
 
         assert [(p.document.record_id, p.document.paper_id) for p in plans] == [
@@ -244,6 +256,7 @@ class TestPlanDocuments:
             production_documents=PRODUCTION,
             staff=STAFF,
             staff_aliases={},
+            text_answers={},
         )
 
         assert plan.is_blocked
@@ -258,6 +271,7 @@ class TestPlanDocuments:
                 production_documents=PRODUCTION,
                 staff=STAFF,
                 staff_aliases={"Grace": "Grace Hopper"},
+                text_answers={},
             )
 
     def test_blocks_a_paper_without_risks(self) -> None:
@@ -389,11 +403,68 @@ class TestPlanRisks:
         assert plan.problems[0].detail == "entity: Ada=ai, Grace=human"
 
     def test_falls_back_to_the_supporting_quote(self) -> None:
-        one = risk("01", description=" ", supporting_quote="The quote.")
+        one = risk("01", description=" ", supporting_quote=QUOTE)
 
         plan = plan_one([one], coded(one))
 
-        assert plan.risks[0].description == "The quote."
+        assert plan.risks[0].description == QUOTE
+
+    def test_strips_heading_codes(self) -> None:
+        one = risk("01", name="4.2 Risk", description=f"4.2 {DESCRIPTION}")
+
+        plan = plan_one([one], coded(one))
+
+        assert (plan.risks[0].name, plan.risks[0].description) == ("Risk", DESCRIPTION)
+
+    def test_empties_a_description_that_repeats_the_name(self) -> None:
+        one = risk("01", description="Risk 01", supporting_quote="1. Risk 01")
+
+        plan = plan_one([one], coded(one))
+
+        assert plan.risks[0].description == ""
+        assert plan.problems == ()
+
+    def test_adds_a_quote_that_says_more_as_first_evidence(self) -> None:
+        one = risk(
+            "01",
+            supporting_quote=QUOTE,
+            evidence='[{"text": "", "page": 9, "quote": "Later evidence."}]',
+        )
+
+        plan = plan_one([one], coded(one))
+
+        assert plan.risks[0].additional_evidence == (
+            EvidenceItem(text="", page=4, quote=QUOTE),
+            EvidenceItem(text="", page=9, quote="Later evidence."),
+        )
+
+    def test_warns_about_a_question_nobody_answered(self) -> None:
+        one = risk("01", description="Models obey hidden text.")
+
+        plan = plan_one([one], coded(one))
+
+        assert plan.risks[0].description == "Models obey hidden text"
+        assert plan.risks[0].questions == (
+            TextQuestion(
+                source_readable_id="Doe2025.01",
+                check=TextCheck.FULL_SENTENCE,
+                text="Models obey hidden text.",
+            ),
+        )
+        assert kinds(plan.problems) == [("Doe2025.01", ProblemKind.UNCHECKED_TEXT)]
+
+    def test_uses_an_answer(self) -> None:
+        one = risk("01", description="Models obey hidden text.")
+        sentence = TextQuestion(
+            source_readable_id="Doe2025.01",
+            check=TextCheck.FULL_SENTENCE,
+            text="Models obey hidden text.",
+        )
+
+        plan = plan_one([one], coded(one), text_answers={sentence.key: True})
+
+        assert plan.risks[0].description == "Models obey hidden text."
+        assert plan.problems == ()
 
     def test_warns_about_a_risk_with_no_description(self) -> None:
         one = risk("01", description="", supporting_quote="")

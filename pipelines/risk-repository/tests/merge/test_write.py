@@ -68,6 +68,7 @@ GROUP = PlannedRisk(
     additional_evidence=(),
     is_leaf=False,
     coding=None,
+    questions=(),
 )
 LEAF = PlannedRisk(
     ev_id="75.01.01",
@@ -80,6 +81,7 @@ LEAF = PlannedRisk(
     additional_evidence=(EvidenceItem(text="", page=3, quote="A quote."),),
     is_leaf=True,
     coding=CODING,
+    questions=(),
 )
 PLAN = PaperPlan(document=DOCUMENT, risks=(GROUP, LEAF), problems=())
 

@@ -70,6 +70,7 @@ async def main() -> None:
             production_documents=production_documents,
             staff=staff,
             staff_aliases=settings.staff_alias,
+            text_answers={},
         )
         write_plan(plans, problems, settings.output_dir)
         print(summarize(plans, problems))
