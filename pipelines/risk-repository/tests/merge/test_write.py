@@ -13,16 +13,21 @@ from risk_repository.merge.plan import (
     Problem,
     ProblemKind,
 )
+from risk_repository.merge.snapshot import Snapshot, SnapshotRecord
 from risk_repository.merge.taxonomy import Taxonomy
 from risk_repository.merge.write import (
+    WRITTEN_DOCUMENT_FIELDS,
+    WRITTEN_RISK_FIELDS,
+    MergedRowsChangedError,
     check_ready,
+    check_unchanged,
     document_fields,
     parent_updates,
     risk_fields,
     risk_writes,
 )
 from risk_repository.restructure.write import BlockedPlanError
-from toolbox.airtable import UpdateRecord
+from toolbox.airtable import JsonValue, UpdateRecord
 
 CODING = Coding(
     entity=Entity.AI,
@@ -110,6 +115,58 @@ class TestCheckReady:
 
         with pytest.raises(BlockedPlanError, match="Without A QuickRef"):
             check_ready([PLAN], [orphan])
+
+
+MERGED = Snapshot(
+    documents=(SnapshotRecord(id="recDoc", fields={"QuickRef": "Doe2025"}),),
+    risks=(
+        SnapshotRecord(
+            id="recLeaf",
+            fields={"Source_ReadableId": "Doe2025.01.01", "Name": "Leaf", "Live": 0},
+        ),
+    ),
+)
+
+
+def edited(**fields: JsonValue) -> Snapshot:
+    [risk] = MERGED.risks
+    return MERGED.model_copy(
+        update={
+            "risks": (risk.model_copy(update={"fields": {**risk.fields, **fields}}),)
+        }
+    )
+
+
+class TestWrittenFields:
+    def test_match_the_document_writer(self) -> None:
+        assert document_fields(DOCUMENT).keys() == WRITTEN_DOCUMENT_FIELDS
+
+    def test_match_the_risk_writer_and_the_parent(self) -> None:
+        fields = risk_fields(LEAF, document_record_id="recDoc", taxonomy=TAXONOMY)
+
+        assert fields.keys() | {"Parent"} == WRITTEN_RISK_FIELDS
+
+
+class TestCheckUnchanged:
+    def test_accepts_a_first_write(self) -> None:
+        check_unchanged(None, Snapshot(documents=(), risks=()))
+
+    def test_refuses_merged_rows_without_a_snapshot(self) -> None:
+        with pytest.raises(MergedRowsChangedError, match="1 merged risks"):
+            check_unchanged(None, MERGED)
+
+    def test_accepts_unchanged_rows(self) -> None:
+        check_unchanged(MERGED, MERGED)
+
+    def test_ignores_fields_the_merge_does_not_write(self) -> None:
+        check_unchanged(MERGED, edited(Live=1))
+
+    def test_refuses_an_edited_row(self) -> None:
+        with pytest.raises(
+            MergedRowsChangedError,
+            match=r"Doe2025\.01\.01 Name: last merged 'Leaf', in Airtable now 'Edited'",
+        ):
+            check_unchanged(MERGED, edited(Name="Edited"))
 
 
 class TestDocumentFields:

@@ -11,6 +11,7 @@ from risk_repository.merge.plan import (
     Problem,
     Severity,
 )
+from risk_repository.merge.snapshot import Snapshot, compare_records
 from risk_repository.merge.taxonomy import Taxonomy
 from risk_repository.restructure.write import BlockedPlanError, ensure_tree_fields
 from toolbox.airtable import FieldSpec, JsonObject, Table, UpdateRecord
@@ -18,6 +19,42 @@ from toolbox.airtable import FieldSpec, JsonObject, Table, UpdateRecord
 logger = logging.getLogger(__name__)
 
 SOURCE_ID_FIELD = "Source_ReadableId"
+WRITTEN_DOCUMENT_FIELDS = frozenset(
+    {
+        "QuickRef",
+        "PaperID",
+        "DocTitle",
+        "DocAuthors",
+        "DocAuthors_Short",
+        "PublishedDate",
+        "DOI",
+        "URL",
+        "DocType",
+        "DocExtractor",
+        "Systematic Review Docs",
+    }
+)
+WRITTEN_RISK_FIELDS = frozenset(
+    {
+        "Ev_ID",
+        "Document_ID",
+        SOURCE_ID_FIELD,
+        "Name",
+        "Description",
+        "Description_page",
+        "Additional evidence",
+        "CausalTax_Entity (Synced)",
+        "CausalTax_Intent (Synced)",
+        "CausalTax_Timing (Synced)",
+        "Domain Category (Synced)",
+        "Subdomain Category (Synced)",
+        "Parent",
+    }
+)
+
+
+class MergedRowsChangedError(Exception):
+    pass
 
 
 class RiskWrites(BaseModel, frozen=True):
@@ -48,6 +85,48 @@ def check_ready(plans: Sequence[PaperPlan], problems: Sequence[Problem]) -> None
     ]
     if blocked:
         raise BlockedPlanError(f"Papers still blocked: {', '.join(blocked)}")
+
+
+def check_unchanged(last_merged: Snapshot | None, in_airtable: Snapshot) -> None:
+    """Raise MergedRowsChangedError if anyone has changed the rows an earlier run wrote.
+
+    A rerun overwrites those rows, so any edit made in Airtable since must be moved to
+    the 2026 tables or undone first. Without a snapshot, Airtable must hold no merged
+    rows at all.
+    """
+    if last_merged is None:
+        if in_airtable.risks:
+            raise MergedRowsChangedError(
+                f"Production already holds {len(in_airtable.risks)} merged risks; "
+                + "pass the snapshot the last write saved"
+            )
+        return
+    differences = [
+        *compare_records(
+            last_merged.documents,
+            in_airtable.documents,
+            table="Documents",
+            fields=WRITTEN_DOCUMENT_FIELDS,
+            label_field="QuickRef",
+        ),
+        *compare_records(
+            last_merged.risks,
+            in_airtable.risks,
+            table="AI Risk Database",
+            fields=WRITTEN_RISK_FIELDS,
+            label_field=SOURCE_ID_FIELD,
+        ),
+    ]
+    if differences:
+        lines = [
+            f"  {d.table} {d.label} {d.field}: last merged {d.last_merged!r}, "
+            + f"in Airtable now {d.in_airtable!r}"
+            for d in differences
+        ]
+        raise MergedRowsChangedError(
+            f"{len(differences)} fields differ from the snapshot of the last write:\n"
+            + "\n".join(lines)
+        )
 
 
 def document_fields(document: PlannedDocument) -> JsonObject:
