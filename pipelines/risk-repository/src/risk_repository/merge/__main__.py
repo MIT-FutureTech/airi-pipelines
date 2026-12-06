@@ -72,7 +72,7 @@ async def main() -> None:
             staff_aliases=settings.staff_alias,
             text_answers={},
         )
-        write_plan(plans, problems, settings.output_dir)
+        write_plan(plans, problems, {}, settings.output_dir)
         print(summarize(plans, problems))
         print(f"\nWrote the plan to {settings.output_dir}")
 

@@ -1,10 +1,19 @@
 import csv
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
 from risk_repository.merge.evidence import serialize_evidence
 from risk_repository.merge.plan import PaperPlan, PlannedRisk, Problem, Severity
+from risk_repository.merge.text import (
+    ANSWER_COLUMN,
+    ANSWERS,
+    CHECK_COLUMN,
+    READABLE_ID_COLUMN,
+    TEXT_COLUMN,
+    AnswerKey,
+    TextQuestion,
+)
 
 DOCUMENT_COLUMNS = [
     "QuickRef",
@@ -37,14 +46,24 @@ RISK_COLUMNS = [
     "Subdomain Category (Synced)",
 ]
 PROBLEM_COLUMNS = ["Severity", "Kind", "Paper", "ReadableId", "Detail"]
+QUESTION_COLUMNS = [
+    READABLE_ID_COLUMN,
+    "Name",
+    "Description",
+    CHECK_COLUMN,
+    TEXT_COLUMN,
+    ANSWER_COLUMN,
+]
 
 
 def write_plan(
     plans: Sequence[PaperPlan],
     problems: Sequence[Problem],
+    text_answers: Mapping[AnswerKey, bool],
     output_dir: Path,
 ) -> None:
-    """Write the planned rows and every problem as CSV files in `output_dir`.
+    """Write the planned rows, every problem and every text question as CSV files in
+    `output_dir`.
 
     Links are written as the identifiers people read: a parent as its Ev_ID, a
     document as its QuickRef and a taxonomy entry as its code.
@@ -88,6 +107,42 @@ def write_plan(
                 "Detail": problem.detail,
             }
             for problem in all_problems(plans, problems)
+        ),
+    )
+    write_questions(
+        (risk for plan in plans for risk in plan.risks),
+        text_answers,
+        output_dir / "text_questions.csv",
+    )
+
+
+def write_questions(
+    risks: Iterable[PlannedRisk],
+    answers: Mapping[AnswerKey, bool],
+    path: Path,
+) -> None:
+    """Write each risk's text questions with their answers, blank where there is none
+    yet, beside the name and description as the plan has them."""
+    words = {answer: word for word, answer in ANSWERS.items()}
+
+    def word(question: TextQuestion) -> str:
+        answer = answers.get(question.key)
+        return "" if answer is None else words[answer]
+
+    _write_csv(
+        path,
+        QUESTION_COLUMNS,
+        (
+            {
+                READABLE_ID_COLUMN: risk.source_readable_id,
+                "Name": risk.name,
+                "Description": risk.description,
+                CHECK_COLUMN: question.check,
+                TEXT_COLUMN: question.text,
+                ANSWER_COLUMN: word(question),
+            }
+            for risk in risks
+            for question in risk.questions
         ),
     )
 
