@@ -195,12 +195,6 @@ def _pipeline_id(index: int) -> str:
     return f"pl-{index:03}"
 
 
-def _gt_level_label(risk: GroundTruthRisk) -> str:
-    if risk.category_level is not None:
-        return risk.category_level.value
-    return "subcategory" if risk.subcategory else "category"
-
-
 def _pipeline_level_label(risk: ExtractedRisk) -> str:
     return "subcategory" if risk.subcategory.strip() else "category"
 
@@ -212,14 +206,24 @@ def _format_gt_risk(index: int, risk: GroundTruthRisk) -> str:
         )
     else:
         additional_evidence = "(none)"
+    category, subcategory = _gt_category_names(risk)
     return _GT_RISK_TEMPLATE.format(
         id=_gt_id(index),
-        level=_gt_level_label(risk),
-        category=risk.category,
-        subcategory=risk.subcategory or "(none)",
+        level=risk.level.value,
+        category=category,
+        subcategory=subcategory,
         description=risk.description,
         additional_evidence=additional_evidence,
     )
+
+
+def _gt_category_names(risk: GroundTruthRisk) -> tuple[str, str]:
+    """Fit a risk's place in the tree to the pipeline's two levels: its outermost
+    group, and the path from there down to the risk."""
+    if not risk.ancestors:
+        return risk.name, "(none)"
+    outermost, *between = risk.ancestors
+    return outermost.name, " > ".join([*(group.name for group in between), risk.name])
 
 
 def _format_evidence(item: EvidenceItem) -> str:

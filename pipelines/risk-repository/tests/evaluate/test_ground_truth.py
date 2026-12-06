@@ -2,6 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from risk_repository.evaluate.ground_truth import (
+    CategoryLevel,
     GroundTruthRecord,
     GroundTruthRisk,
     build_ground_truth_risks,
@@ -36,18 +37,49 @@ TAXONOMY = TaxonomyRecords(
 def record(fields: dict[str, JsonValue] | None = None) -> GroundTruthRecord:
     return GroundTruthRecord.model_validate(
         {
+            "record_id": "recRisk",
             "Ev_ID": "01.01.00",
             "Document_ID": ["recDoc"],
-            "Risk category": "Toxicity",
+            "Name": "Toxicity",
             **(fields or {}),
         }
     )
+
+
+GROUP = record(
+    {
+        "record_id": "recGroup",
+        "Ev_ID": "01.01.00",
+        "Name": "Harms",
+        "Description_Clean": "Ways models harm people.",
+    }
+)
+SUBGROUP = record(
+    {
+        "record_id": "recSubgroup",
+        "Ev_ID": "01.01.01",
+        "Name": "Toxicity",
+        "Parent": ["recGroup"],
+    }
+)
+LEAF = record(
+    {
+        "record_id": "recLeaf",
+        "Ev_ID": "01.01.01.01",
+        "Name": "Slurs",
+        "Parent": ["recSubgroup"],
+    }
+)
 
 
 def build(*records: GroundTruthRecord) -> list[GroundTruthRisk]:
     return build_ground_truth_risks(
         records, doc_id_to_readable_id=DOCUMENTS, taxonomy=TAXONOMY
     )
+
+
+def by_ev_id(risks: list[GroundTruthRisk]) -> dict[str, GroundTruthRisk]:
+    return {risk.ev_id: risk for risk in risks}
 
 
 class TestBuildGroundTruthRisks:
@@ -120,3 +152,52 @@ class TestBuildGroundTruthRisks:
     def test_rejects_evidence_that_is_not_items(self) -> None:
         with pytest.raises(ValidationError):
             build(record({"Additional evidence": '["Models leak data."]'}))
+
+
+class TestTree:
+    def test_lists_the_groups_above_a_row_outermost_first(self) -> None:
+        leaf = by_ev_id(build(LEAF, SUBGROUP, GROUP))["01.01.01.01"]
+
+        assert [group.name for group in leaf.ancestors] == ["Harms", "Toxicity"]
+
+    def test_gives_each_group_its_content(self) -> None:
+        leaf = by_ev_id(build(LEAF, SUBGROUP, GROUP))["01.01.01.01"]
+
+        assert leaf.ancestors[0].description == "Ways models harm people."
+
+    def test_marks_only_rows_without_children_as_leaves(self) -> None:
+        risks = build(LEAF, SUBGROUP, GROUP)
+
+        assert {risk.ev_id: risk.is_leaf for risk in risks} == {
+            "01.01.00": False,
+            "01.01.01": False,
+            "01.01.01.01": True,
+        }
+
+    def test_counts_only_top_level_rows_as_categories(self) -> None:
+        risks = build(LEAF, SUBGROUP, GROUP)
+
+        assert {risk.ev_id: risk.level for risk in risks} == {
+            "01.01.00": CategoryLevel.CATEGORY,
+            "01.01.01": CategoryLevel.SUBCATEGORY,
+            "01.01.01.01": CategoryLevel.SUBCATEGORY,
+        }
+
+    def test_rejects_a_row_with_two_parents(self) -> None:
+        twice_parented = record(
+            {
+                "record_id": "recLeaf",
+                "Ev_ID": "01.01.01.01",
+                "Parent": ["recGroup", "recSubgroup"],
+            }
+        )
+
+        with pytest.raises(ValueError, match="has more than one parent"):
+            build(twice_parented, SUBGROUP, GROUP)
+
+    def test_rejects_a_cycle(self) -> None:
+        first = record({"record_id": "recA", "Ev_ID": "01.01.00", "Parent": ["recB"]})
+        second = record({"record_id": "recB", "Ev_ID": "01.02.00", "Parent": ["recA"]})
+
+        with pytest.raises(ValueError, match="cycle"):
+            build(first, second)

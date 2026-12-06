@@ -71,7 +71,7 @@ def _compare(gt_risk: GroundTruthRisk, classified: ClassifiedRisk) -> RiskCompar
     return RiskComparison(
         ev_id=gt_risk.ev_id,
         document_readable_id=gt_risk.document_readable_id,
-        name=gt_risk.subcategory or gt_risk.category,
+        name=gt_risk.name,
         description=gt_risk.description,
         ground_truth=truth,
         predicted=predicted,
