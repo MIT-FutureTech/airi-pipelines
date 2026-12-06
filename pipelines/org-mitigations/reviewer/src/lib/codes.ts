@@ -46,3 +46,32 @@ export function shortLabel(code: Code): string {
 export function fullLabel(code: Code): string {
   return code.code === null ? code.name : `${code.code} ${code.name}`;
 }
+
+export function codeSlug(code: Code): string {
+  if (code.code !== null) {
+    return code.code;
+  }
+  return code.name
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+export function findCode(
+  codes: Code[],
+  taxonomy: Taxonomy,
+  slug: string,
+): Code | null {
+  const matches = codes.filter(
+    (code) => code.taxonomy === taxonomy && codeSlug(code) === slug,
+  );
+  if (matches.length > 1) {
+    throw new Error(
+      `${matches.length} ${taxonomy} codes share the slug ${slug}`,
+    );
+  }
+  return matches[0] ?? null;
+}

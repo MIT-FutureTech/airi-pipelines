@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { codeGroups, fullLabel, parseTaxonomy, shortLabel } from "@/lib/codes";
+import {
+  codeGroups,
+  codeSlug,
+  findCode,
+  fullLabel,
+  parseTaxonomy,
+  shortLabel,
+} from "@/lib/codes";
 import type { Code, Taxonomy } from "@/lib/types";
 
 function code(
@@ -68,5 +75,46 @@ describe("parseTaxonomy", () => {
 
   it("rejects anything else", () => {
     expect(() => parseTaxonomy("Locus")).toThrow("Unknown taxonomy Locus");
+  });
+});
+
+describe("codeSlug", () => {
+  it("uses a code's number", () => {
+    expect(codeSlug(code("Domain", 1, "AI System", "1.1"))).toBe("1.1");
+  });
+
+  it("turns a practice's name into words joined by hyphens", () => {
+    const practice = {
+      ...code("Practice", 1, null, null),
+      name: "Reducing AI's environmental footprint",
+    };
+    const hyphenated = {
+      ...code("Practice", 2, null, null),
+      name: "Privacy-preserving AI data handling",
+    };
+
+    expect(codeSlug(practice)).toBe("reducing-ais-environmental-footprint");
+    expect(codeSlug(hyphenated)).toBe("privacy-preserving-ai-data-handling");
+  });
+});
+
+describe("findCode", () => {
+  const domain = code("Domain", 1, "AI System", "1.1");
+  const instrument = code("Instrument", 1, null, "1.1");
+
+  it("finds a code by its taxonomy and slug", () => {
+    expect(findCode([domain, instrument], "Instrument", "1.1")).toBe(
+      instrument,
+    );
+  });
+
+  it("finds nothing for an unknown slug", () => {
+    expect(findCode([domain, instrument], "Domain", "9.9")).toBeNull();
+  });
+
+  it("rejects codes that share a slug", () => {
+    expect(() =>
+      findCode([domain, { ...domain, record_id: "recOther" }], "Domain", "1.1"),
+    ).toThrow("2 Domain codes share the slug 1.1");
   });
 });

@@ -23,3 +23,15 @@ export interface SaveJudgementRequest {
   comment: string;
   supportingQuoteRecordIds: string[];
 }
+
+// Says how many other people have decided a cell, but not what they decided,
+// so that each review stays blind.
+export interface ReviewCount {
+  companyId: string;
+  codeRecordId: string;
+  otherReviewers: number;
+}
+
+export interface ReviewCountsResponse {
+  counts: ReviewCount[];
+}

@@ -3,6 +3,7 @@ import { cellKey } from "@/lib/cells";
 import {
   emptyJudgement,
   judgementsByCell,
+  otherReviewersByCell,
   parseDecision,
   saveRequest,
 } from "@/lib/judgements";
@@ -43,6 +44,20 @@ describe("judgementsByCell", () => {
         [cellKey("recRetail", "recModelCards"), retail],
       ]),
     );
+  });
+});
+
+describe("otherReviewersByCell", () => {
+  it("looks up each cell's count of other reviewers", () => {
+    expect(
+      otherReviewersByCell([
+        {
+          companyId: "recBank",
+          codeRecordId: "recDomain22",
+          otherReviewers: 2,
+        },
+      ]),
+    ).toEqual(new Map([[cellKey("recBank", "recDomain22"), 2]]));
   });
 });
 

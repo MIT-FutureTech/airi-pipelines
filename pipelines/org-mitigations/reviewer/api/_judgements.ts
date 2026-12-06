@@ -3,6 +3,7 @@ import {
   DECISIONS,
   type Decision,
   type Judgement,
+  type ReviewCount,
   type SaveJudgementRequest,
 } from "@shared/judgements";
 
@@ -22,6 +23,11 @@ export const JUDGEMENT_FIELDS: (keyof JudgementFields)[] = [
   "Decision",
   "Comment",
   "Supporting quotes",
+];
+
+export const REVIEW_COUNT_FIELDS: (keyof JudgementFields)[] = [
+  "Company",
+  "Code",
 ];
 
 const DECISION_VALUES: Record<Decision, string> = {
@@ -44,6 +50,24 @@ export function readJudgement(
     comment: fields.Comment ?? "",
     supportingQuoteRecordIds: fields["Supporting quotes"] ?? [],
   };
+}
+
+export function countReviews(
+  records: AirtableRecord<JudgementFields>[],
+): ReviewCount[] {
+  const counts = new Map<string, ReviewCount>();
+  for (const record of records) {
+    const companyId = onlyLink(record, "Company", record.fields.Company);
+    const codeRecordId = onlyLink(record, "Code", record.fields.Code);
+    const key = `${companyId} ${codeRecordId}`;
+    const count = counts.get(key);
+    if (count === undefined) {
+      counts.set(key, { companyId, codeRecordId, otherReviewers: 1 });
+    } else {
+      count.otherReviewers += 1;
+    }
+  }
+  return [...counts.values()];
 }
 
 function onlyLink(

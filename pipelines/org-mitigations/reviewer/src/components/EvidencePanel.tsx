@@ -61,6 +61,7 @@ interface EvidencePanelProps {
   excerpts: Map<string, Excerpt>;
   judgement: Judgement;
   saveStatus: SaveStatus | null;
+  otherReviewers: number;
   previousCompany: Company | null;
   nextCompany: Company | null;
   onSelectCompany: (company: Company) => void;
@@ -76,6 +77,7 @@ export function EvidencePanel({
   excerpts,
   judgement,
   saveStatus,
+  otherReviewers,
   previousCompany,
   nextCompany,
   onSelectCompany,
@@ -137,6 +139,9 @@ export function EvidencePanel({
       </Group>
       <Text>{code.definition}</Text>
       <Text fw={600}>{formatQuoteCount(ordered.length)}</Text>
+      {otherReviewers > 0 && (
+        <Text>{`Also reviewed by ${formatOtherPeople(otherReviewers)}`}</Text>
+      )}
     </>
   );
   const stepButtons = (
@@ -387,4 +392,8 @@ function PassageIds({ excerpt }: { excerpt: Excerpt }) {
 
 function formatQuoteCount(count: number): string {
   return count === 1 ? "1 quote" : `${count} quotes`;
+}
+
+function formatOtherPeople(count: number): string {
+  return count === 1 ? "1 other person" : `${count} other people`;
 }

@@ -2,6 +2,7 @@ import {
   DECISIONS,
   type Decision,
   type Judgement,
+  type ReviewCount,
   type SaveJudgementRequest,
 } from "@shared/judgements";
 import { cellKey } from "@/lib/cells";
@@ -40,6 +41,17 @@ export function judgementsByCell(
     judgements.map((judgement) => [
       cellKey(judgement.companyId, judgement.codeRecordId),
       judgement,
+    ]),
+  );
+}
+
+export function otherReviewersByCell(
+  counts: ReviewCount[],
+): Map<string, number> {
+  return new Map(
+    counts.map((count) => [
+      cellKey(count.companyId, count.codeRecordId),
+      count.otherReviewers,
     ]),
   );
 }

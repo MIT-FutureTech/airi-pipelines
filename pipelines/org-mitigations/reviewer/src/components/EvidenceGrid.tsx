@@ -7,8 +7,9 @@ import {
   UnstyledButton,
 } from "@mantine/core";
 import type { Decision, Judgement } from "@shared/judgements";
-import { IconCheck, IconQuestionMark, IconX } from "@tabler/icons-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
+import { DECISION_ICONS } from "@/components/DecisionIcons";
+import { OtherReviewersIcon } from "@/components/OtherReviewersIcon";
 import { type CellSelection, cellKey, cellQuotes } from "@/lib/cells";
 import { type CodeGroup, fullLabel, shortLabel } from "@/lib/codes";
 import { DECISION_LABELS } from "@/lib/judgements";
@@ -32,6 +33,7 @@ interface EvidenceGridProps {
   cells: Map<string, Mitigation[]>;
   quotes: Map<string, Quote[]>;
   judgements: Map<string, Judgement>;
+  otherReviewers: Map<string, number>;
   selection: CellSelection | null;
   onSelect: (selection: CellSelection) => void;
 }
@@ -42,6 +44,7 @@ export function EvidenceGrid({
   cells,
   quotes,
   judgements,
+  otherReviewers,
   selection,
   onSelect,
 }: EvidenceGridProps) {
@@ -101,6 +104,7 @@ export function EvidenceGrid({
                         : cellQuotes(mitigations, quotes)
                     }
                     decision={judgements.get(key)?.decision ?? null}
+                    otherReviewers={otherReviewers.get(key) ?? 0}
                     isSelected={
                       selection?.company.company_id === company.company_id &&
                       selection.code.record_id === code.record_id
@@ -120,19 +124,12 @@ export function EvidenceGrid({
 }
 
 const SELECTED_OUTLINE = "inset 0 0 0 3px currentColor";
-const ICON_SIZE = 16;
-const ICON_STROKE = 2.5;
-
-const DECISION_ICONS: Record<Decision, ReactNode> = {
-  yes: <IconCheck size={ICON_SIZE} stroke={ICON_STROKE} />,
-  no: <IconX size={ICON_SIZE} stroke={ICON_STROKE} />,
-  unsure: <IconQuestionMark size={ICON_SIZE} stroke={ICON_STROKE} />,
-};
 
 interface GridCellProps {
   mitigations: Mitigation[] | undefined;
   quotes: Quote[];
   decision: Decision | null;
+  otherReviewers: number;
   isSelected: boolean;
   onSelect: (mitigations: Mitigation[]) => void;
 }
@@ -141,6 +138,7 @@ function GridCell({
   mitigations,
   quotes,
   decision,
+  otherReviewers,
   isSelected,
   onSelect,
 }: GridCellProps) {
@@ -152,6 +150,10 @@ function GridCell({
   const count = quoteCount === 1 ? "1 quote" : `${quoteCount} quotes`;
   const decided =
     decision === null ? "undecided" : `decided ${DECISION_LABELS[decision]}`;
+  const others =
+    otherReviewers === 0
+      ? ""
+      : `, also reviewed by ${otherReviewers === 1 ? "1 other person" : `${otherReviewers} other people`}`;
   return (
     <Table.Td
       p={0}
@@ -165,12 +167,13 @@ function GridCell({
         py="xs"
         fz="sm"
         aria-pressed={isSelected}
-        aria-label={`${count}, strongest quote ${strength}, ${decided}`}
+        aria-label={`${count}, strongest quote ${strength}, ${decided}${others}`}
         onClick={() => onSelect(mitigations)}
       >
         <Group gap={4} justify="center" wrap="nowrap">
           {quoteCount}
           {decision !== null && DECISION_ICONS[decision]}
+          {otherReviewers > 0 && <OtherReviewersIcon size={16} />}
         </Group>
       </UnstyledButton>
     </Table.Td>
