@@ -65,7 +65,8 @@ def ground_truth_nodes(risk: GroundTruthRisk) -> tuple[RiskNode, ...]:
             description=risk.description,
             supporting_quote=risk.quote or "",
             additional_evidence=tuple(
-                Evidence(text=text, quote="") for text in risk.additional_evidence
+                Evidence(text=item.text, quote=item.quote)
+                for item in risk.additional_evidence
             ),
         ),
         risk_id=risk.ev_id,

@@ -2,9 +2,10 @@ import logging
 from collections.abc import Iterable, Mapping
 from enum import StrEnum
 
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
 from risk_repository.export.sources import TaxonomyRecords, fetch_taxonomy_records
+from risk_repository.merge.evidence import EvidenceItem
 from risk_repository.merge.settings import (
     DEFAULT_CAUSAL_TAXONOMY_TABLE,
     DEFAULT_DOMAIN_TAXONOMY_TABLE,
@@ -14,7 +15,7 @@ from toolbox.airtable import AirtableClient, Table
 
 logger = logging.getLogger(__name__)
 
-_EVIDENCE_ADAPTER = TypeAdapter(list[str])
+_EVIDENCE_ADAPTER = TypeAdapter(list[EvidenceItem])
 
 
 class CategoryLevel(StrEnum):
@@ -74,7 +75,7 @@ class GroundTruthRisk(BaseModel):
     subcategory: str | None
     description: str
     quote: str | None
-    additional_evidence: list[str]
+    additional_evidence: tuple[EvidenceItem, ...]
     page: int | None
     entity: str | None
     intent: str | None
@@ -266,14 +267,10 @@ def _parse_category_level(value: str | None) -> CategoryLevel | None:
             return None
 
 
-def _parse_additional_evidence(value: str | None) -> list[str]:
-    if not value:
-        return []
-    try:
-        return _EVIDENCE_ADAPTER.validate_json(value)
-    except ValidationError:
-        logger.warning(f"Could not parse Additional evidence: {value[:80]!r}")
-        return [value]
+def _parse_additional_evidence(value: str | None) -> tuple[EvidenceItem, ...]:
+    if not value or not value.strip():
+        return ()
+    return tuple(_EVIDENCE_ADAPTER.validate_json(value))
 
 
 def build_ground_truth_risks(

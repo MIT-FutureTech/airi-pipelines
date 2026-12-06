@@ -1,9 +1,13 @@
+import pytest
+from pydantic import ValidationError
+
 from risk_repository.evaluate.ground_truth import (
     GroundTruthRecord,
     GroundTruthRisk,
     build_ground_truth_risks,
 )
 from risk_repository.export.sources import TaxonomyRecords, TaxonomyTerm
+from risk_repository.merge.evidence import EvidenceItem
 from risk_repository.merge.taxonomy import CausalEntry
 from toolbox.airtable import JsonValue
 
@@ -92,3 +96,27 @@ class TestBuildGroundTruthRisks:
         )
 
         assert (risk.entity, risk.subdomain_code) == (None, None)
+
+    def test_reads_evidence_items(self) -> None:
+        [risk] = build(
+            record(
+                {
+                    "Additional evidence": (
+                        '[{"text": "", "page": 4, "quote": "Models leak data."}]'
+                    )
+                }
+            )
+        )
+
+        assert risk.additional_evidence == (
+            EvidenceItem(text="", page=4, quote="Models leak data."),
+        )
+
+    def test_reads_blank_evidence_as_none(self) -> None:
+        [risk] = build(record({"Additional evidence": " "}))
+
+        assert risk.additional_evidence == ()
+
+    def test_rejects_evidence_that_is_not_items(self) -> None:
+        with pytest.raises(ValidationError):
+            build(record({"Additional evidence": '["Models leak data."]'}))

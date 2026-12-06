@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from risk_repository.evaluate.ground_truth import GroundTruth, GroundTruthRisk
 from risk_repository.extract import ExtractedRisk, ExtractionResult
+from risk_repository.merge.evidence import EvidenceItem
 from risk_repository.results import PipelineStage, load, result_path
 from toolbox.concurrency import ConcurrentMap
 from toolbox.llm import LLMClient, Message
@@ -206,7 +207,9 @@ def _pipeline_level_label(risk: ExtractedRisk) -> str:
 
 def _format_gt_risk(index: int, risk: GroundTruthRisk) -> str:
     if risk.additional_evidence:
-        additional_evidence = "\n".join(f"- {q}" for q in risk.additional_evidence)
+        additional_evidence = "\n".join(
+            _format_evidence(item) for item in risk.additional_evidence
+        )
     else:
         additional_evidence = "(none)"
     return _GT_RISK_TEMPLATE.format(
@@ -217,6 +220,12 @@ def _format_gt_risk(index: int, risk: GroundTruthRisk) -> str:
         description=risk.description,
         additional_evidence=additional_evidence,
     )
+
+
+def _format_evidence(item: EvidenceItem) -> str:
+    if item.text and item.quote:
+        return f"- {item.text}\n  Quote: {item.quote}"
+    return f"- {item.text or item.quote}"
 
 
 def _format_pipeline_risk(index: int, risk: ExtractedRisk) -> str:
