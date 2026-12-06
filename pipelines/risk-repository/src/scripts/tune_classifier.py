@@ -103,9 +103,13 @@ async def main() -> None:
     configure_logging(level=logging.INFO, loggers_to_silence=["httpx", "openai"])
 
     async with AirtableClient(timeout=DEFAULT_AIRTABLE_TIMEOUT) as airtable:
-        gt_risks = await fetch_ground_truth_risks(
-            airtable, base_id=args.base_id, view=args.view
-        )
+        gt_risks = [
+            risk
+            for risk in await fetch_ground_truth_risks(
+                airtable, base_id=args.base_id, view=args.view
+            )
+            if risk.is_risk
+        ]
     by_ev_id = {risk.ev_id: risk for risk in gt_risks}
     if len(by_ev_id) != len(gt_risks):
         raise ValueError("Ground-truth risks do not have unique Ev_IDs")

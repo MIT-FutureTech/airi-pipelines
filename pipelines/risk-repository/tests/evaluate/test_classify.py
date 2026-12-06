@@ -1,7 +1,27 @@
-from risk_repository.classify import Evidence, RiskContent, codable_risks
-from risk_repository.evaluate.classify import ground_truth_nodes
+from pathlib import Path
+
+from risk_repository.classify import (
+    CausalClassification,
+    ClassificationResult,
+    ClassifiedRisk,
+    DomainClassification,
+    Entity,
+    Evidence,
+    Intent,
+    RiskContent,
+    Subdomain,
+    Timing,
+    codable_risks,
+)
+from risk_repository.evaluate.classify import (
+    evaluate_classification,
+    ground_truth_nodes,
+)
 from risk_repository.evaluate.ground_truth import GroundTruthContent, GroundTruthRisk
+from risk_repository.evaluate.match import DocumentMatchResult, MatchPair
+from risk_repository.extract import ExtractedRisk
 from risk_repository.merge.evidence import EvidenceItem
+from risk_repository.results import PipelineStage, result_path, save
 
 
 def group(ev_id: str, name: str) -> GroundTruthContent:
@@ -15,7 +35,7 @@ def group(ev_id: str, name: str) -> GroundTruthContent:
     )
 
 
-def risk(ev_id: str, name: str) -> GroundTruthRisk:
+def risk(ev_id: str, name: str, *, is_risk: bool = True) -> GroundTruthRisk:
     return GroundTruthRisk(
         ev_id=ev_id,
         name=name,
@@ -26,6 +46,7 @@ def risk(ev_id: str, name: str) -> GroundTruthRisk:
         document_readable_id="Doe2025",
         ancestors=(group("01.01.00", "Harms"), group("01.01.01", "Toxicity")),
         is_leaf=True,
+        is_risk=is_risk,
         entity="AI",
         intent=None,
         timing=None,
@@ -70,3 +91,39 @@ class TestGroundTruthNodes:
         )
 
         assert [risk.risk_id for risk in coded] == ["01.01.01.01", "01.01.01.02"]
+
+
+class TestEvaluateClassification:
+    def test_scores_only_matches_to_risks(self, tmp_path: Path) -> None:
+        classified = ClassifiedRisk(
+            risk_id="pl-000",
+            causal=CausalClassification(
+                reasoning="",
+                entity=Entity.AI,
+                intent=Intent.UNINTENTIONAL,
+                timing=Timing.POST_DEPLOYMENT,
+            ),
+            domain=DomainClassification(
+                reasoning="", subdomain=Subdomain.TOXIC_CONTENT
+            ),
+        )
+        save(
+            result_path(tmp_path, PipelineStage.CLASSIFY, "Doe2025"),
+            ClassificationResult(risks=[classified, classified]),
+        )
+        extracted = ExtractedRisk(
+            supporting_quote="", description="", category="Toxicity", subcategory=""
+        )
+        document = DocumentMatchResult(
+            readable_id="Doe2025",
+            gt_risks=[SLURS, risk("01.01.01.02", "Threats", is_risk=False)],
+            pipeline_risks=[extracted, extracted],
+            matches=[
+                MatchPair(gt_index=0, pipeline_index=0, reasoning=""),
+                MatchPair(gt_index=1, pipeline_index=1, reasoning=""),
+            ],
+        )
+
+        metrics = evaluate_classification([document], tmp_path)
+
+        assert metrics.matched_risks == 1

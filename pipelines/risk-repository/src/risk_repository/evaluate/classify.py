@@ -140,6 +140,8 @@ def evaluate_classification(
         classification = load(classification_path, ClassificationResult)
 
         for match in doc.matches:
+            if not doc.gt_risks[match.gt_index].is_risk:
+                continue
             if match.pipeline_index >= len(classification.risks):
                 logger.warning(
                     f"{doc.readable_id}: pipeline index {match.pipeline_index} out of range for classification results"

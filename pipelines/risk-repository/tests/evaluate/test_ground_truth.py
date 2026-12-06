@@ -201,3 +201,36 @@ class TestTree:
 
         with pytest.raises(ValueError, match="cycle"):
             build(first, second)
+
+
+class TestIsRisk:
+    def test_counts_a_coded_leaf(self) -> None:
+        [risk] = build(record({"CausalTax_Entity (Synced)": ["recHuman"]}))
+
+        assert risk.is_risk
+
+    def test_counts_a_leaf_recorded_as_unclassifiable(self) -> None:
+        [risk] = build(record({"Subdomain Category (Synced)": ["recX.1"]}))
+
+        assert risk.is_risk
+
+    def test_skips_an_uncoded_leaf(self) -> None:
+        [risk] = build(record())
+
+        assert not risk.is_risk
+
+    def test_skips_a_coded_group(self) -> None:
+        coded_group = record(
+            {
+                "record_id": "recGroup",
+                "Ev_ID": "01.01.00",
+                "Domain Category (Synced)": ["rec1"],
+            }
+        )
+        child = record(
+            {"record_id": "recLeaf", "Ev_ID": "01.01.01", "Parent": ["recGroup"]}
+        )
+
+        risks = by_ev_id(build(coded_group, child))
+
+        assert not risks["01.01.00"].is_risk

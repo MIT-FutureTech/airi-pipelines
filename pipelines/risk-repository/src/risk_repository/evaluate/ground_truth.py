@@ -47,6 +47,9 @@ class GroundTruthRecord(BaseModel):
     timing_ids: list[str] = Field(
         default_factory=list, validation_alias="CausalTax_Timing (Synced)"
     )
+    domain_ids: list[str] = Field(
+        default_factory=list, validation_alias="Domain Category (Synced)"
+    )
     subdomain_ids: list[str] = Field(
         default_factory=list, validation_alias="Subdomain Category (Synced)"
     )
@@ -82,12 +85,14 @@ class GroundTruthContent(BaseModel):
 class GroundTruthRisk(GroundTruthContent):
     """A row of the table, which may be a group of risks.
 
-    `ancestors` are the groups above it, outermost first.
+    `ancestors` are the groups above it, outermost first. `is_risk` marks a leaf
+    with any taxonomy link, including one recording that it could not be classified.
     """
 
     document_readable_id: str
     ancestors: tuple[GroundTruthContent, ...]
     is_leaf: bool
+    is_risk: bool
     entity: str | None
     intent: str | None
     timing: str | None
@@ -309,6 +314,7 @@ def build_ground_truth_risks(
             document_readable_id=doc_id_to_readable_id[raw.document_ids[0]],
             ancestors=_ancestors(raw, by_id, parent_ids),
             is_leaf=raw.record_id not in groups,
+            is_risk=raw.record_id not in groups and _has_links(raw),
             entity=_resolve_causal(raw.entity_ids, taxonomy),
             intent=_resolve_causal(raw.intent_ids, taxonomy),
             timing=_resolve_causal(raw.timing_ids, taxonomy),
@@ -316,6 +322,18 @@ def build_ground_truth_risks(
         )
         for raw in by_id.values()
     ]
+
+
+def _has_links(record: GroundTruthRecord) -> bool:
+    return any(
+        (
+            record.entity_ids,
+            record.intent_ids,
+            record.timing_ids,
+            record.domain_ids,
+            record.subdomain_ids,
+        )
+    )
 
 
 def _parent_id(record: GroundTruthRecord) -> str | None:
