@@ -3,6 +3,11 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
 
+from risk_repository.export.sources import TaxonomyRecords, fetch_taxonomy_records
+from risk_repository.merge.settings import (
+    DEFAULT_CAUSAL_TAXONOMY_TABLE,
+    DEFAULT_DOMAIN_TAXONOMY_TABLE,
+)
 from risk_repository.screen import Decision
 from toolbox.airtable import AirtableClient, Table
 
@@ -14,16 +19,6 @@ _EVIDENCE_ADAPTER = TypeAdapter(list[str])
 class CategoryLevel(StrEnum):
     CATEGORY = "category"
     SUBCATEGORY = "subcategory"
-
-
-class _CausalFactor(BaseModel):
-    record_id: str
-    label: str = Field(validation_alias="Causal Factor")
-
-
-class _Subdomain(BaseModel):
-    record_id: str
-    code: str = Field(validation_alias="Risk Subdomain Code")
 
 
 class _UnresolvedRisk(BaseModel):
@@ -41,16 +36,16 @@ class _UnresolvedRisk(BaseModel):
     )
     page: int | None = Field(None, validation_alias="Description_page")
     entity_ids: list[str] = Field(
-        default_factory=list, validation_alias="CausalTax_Entity"
+        default_factory=list, validation_alias="CausalTax_Entity (Synced)"
     )
     intent_ids: list[str] = Field(
-        default_factory=list, validation_alias="CausalTax_Intent"
+        default_factory=list, validation_alias="CausalTax_Intent (Synced)"
     )
     timing_ids: list[str] = Field(
-        default_factory=list, validation_alias="CausalTax_Timing"
+        default_factory=list, validation_alias="CausalTax_Timing (Synced)"
     )
     subdomain_ids: list[str] = Field(
-        default_factory=list, validation_alias="Subdomain Category"
+        default_factory=list, validation_alias="Subdomain Category (Synced)"
     )
 
 
@@ -111,14 +106,17 @@ async def fetch_ground_truth_risks(
 ) -> list[GroundTruthRisk]:
     """Read curated risks, optionally narrowed to an Airtable view."""
     doc_id_to_readable_id = await _fetch_id_map(client, base_id)
-    causal_map = await _fetch_causal_map(client, base_id)
-    subdomain_map = await _fetch_subdomain_map(client, base_id)
+    taxonomy = await fetch_taxonomy_records(
+        client,
+        base_id=base_id,
+        causal_table=DEFAULT_CAUSAL_TAXONOMY_TABLE,
+        domain_table=DEFAULT_DOMAIN_TAXONOMY_TABLE,
+    )
     return await _fetch_risks(
         client,
         base_id=base_id,
         doc_id_to_readable_id=doc_id_to_readable_id,
-        causal_map=causal_map,
-        subdomain_map=subdomain_map,
+        taxonomy=taxonomy,
         view=view,
     )
 
@@ -231,33 +229,11 @@ async def fetch_screening_ground_truth(
     return ground_truth
 
 
-async def _fetch_causal_map(client: AirtableClient, base_id: str) -> dict[str, str]:
-    """Map Causal Taxonomy record IDs to their label (e.g. "Entity: Human")."""
-    table = Table(client, base_id=base_id, table_name="Causal Taxonomy")
-    result: dict[str, str] = {}
-    async for record in table.iterate(fields=["Causal Factor"]):
-        raw = _CausalFactor.model_validate({"record_id": record.id, **record.fields})
-        result[raw.record_id] = raw.label
-    return result
-
-
-async def _fetch_subdomain_map(client: AirtableClient, base_id: str) -> dict[str, str]:
-    """Map Domain Taxonomy (Subdomains) record IDs to their code (e.g. "3.1")."""
-    table = Table(client, base_id=base_id, table_name="Domain Taxonomy (Subdomains)")
-    result: dict[str, str] = {}
-    async for record in table.iterate(fields=["Risk Subdomain Code"]):
-        raw = _Subdomain.model_validate({"record_id": record.id, **record.fields})
-        result[raw.record_id] = raw.code
-    return result
-
-
-def _parse_causal_label(label: str) -> str | None:
-    """Parse "Entity: Human" -> "Human", "Not coded" -> None."""
-    if label == "Not coded":
+def _parse_causal_name(name: str) -> str | None:
+    name = name.strip()
+    if name == "Not coded":
         return None
-    if ": " in label:
-        return label.split(": ", 1)[1]
-    return label
+    return name
 
 
 def _parse_subdomain_code(code: str) -> str | None:
@@ -266,16 +242,16 @@ def _parse_subdomain_code(code: str) -> str | None:
     return code
 
 
-def _resolve_causal(ids: list[str], causal_map: dict[str, str]) -> str | None:
+def _resolve_causal(ids: list[str], taxonomy: TaxonomyRecords) -> str | None:
     if not ids:
         return None
-    return _parse_causal_label(causal_map[ids[0]])
+    return _parse_causal_name(taxonomy.causal[ids[0]].name)
 
 
-def _resolve_subdomain(ids: list[str], subdomain_map: dict[str, str]) -> str | None:
+def _resolve_subdomain(ids: list[str], taxonomy: TaxonomyRecords) -> str | None:
     if not ids:
         return None
-    return _parse_subdomain_code(subdomain_map[ids[0]])
+    return _parse_subdomain_code(taxonomy.domains[ids[0]].code)
 
 
 def _parse_category_level(value: str | None) -> CategoryLevel | None:
@@ -303,8 +279,7 @@ async def _fetch_risks(
     *,
     base_id: str,
     doc_id_to_readable_id: dict[str, str],
-    causal_map: dict[str, str],
-    subdomain_map: dict[str, str],
+    taxonomy: TaxonomyRecords,
     view: str | None,
 ) -> list[GroundTruthRisk]:
     table = Table(client, base_id=base_id, table_name="AI Risk Database")
@@ -325,10 +300,10 @@ async def _fetch_risks(
                     raw.additional_evidence_raw
                 ),
                 page=raw.page,
-                entity=_resolve_causal(raw.entity_ids, causal_map),
-                intent=_resolve_causal(raw.intent_ids, causal_map),
-                timing=_resolve_causal(raw.timing_ids, causal_map),
-                subdomain_code=_resolve_subdomain(raw.subdomain_ids, subdomain_map),
+                entity=_resolve_causal(raw.entity_ids, taxonomy),
+                intent=_resolve_causal(raw.intent_ids, taxonomy),
+                timing=_resolve_causal(raw.timing_ids, taxonomy),
+                subdomain_code=_resolve_subdomain(raw.subdomain_ids, taxonomy),
             )
         )
 
