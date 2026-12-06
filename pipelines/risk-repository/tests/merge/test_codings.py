@@ -67,20 +67,20 @@ class TestHumanVerdict:
     def test_unreviewed_risk_is_missing_every_axis(self) -> None:
         verdict = human_verdict([])
 
-        assert verdict.mode is None
+        assert not verdict.reviewed
         assert verdict.coding is None
         assert verdict.missing_fields == AXIS_FIELDS
 
     def test_ignores_pipeline_reviews(self) -> None:
         verdict = human_verdict(codings("pipeline:v1", ReviewMode.BLIND))
 
-        assert verdict.mode is None
+        assert not verdict.reviewed
         assert verdict.coding is None
 
     def test_takes_a_single_reviewers_coding(self) -> None:
         verdict = human_verdict(codings("Ada", ReviewMode.ANCHORED))
 
-        assert verdict.mode == ReviewMode.ANCHORED
+        assert verdict.reviewed
         assert verdict.coding == CODING
         assert verdict.missing_fields == frozenset()
         assert verdict.disagreements == ()
@@ -95,13 +95,12 @@ class TestHumanVerdict:
             ]
         )
 
-        assert verdict.mode == ReviewMode.ANCHORED
         assert verdict.coding == CODING
 
     def test_falls_back_to_blind(self) -> None:
         verdict = human_verdict(codings("Ada", ReviewMode.BLIND))
 
-        assert verdict.mode == ReviewMode.BLIND
+        assert verdict.reviewed
         assert verdict.coding == CODING
 
     def test_agreeing_reviewers_resolve(self) -> None:

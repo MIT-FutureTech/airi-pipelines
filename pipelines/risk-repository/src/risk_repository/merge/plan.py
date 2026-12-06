@@ -371,9 +371,7 @@ def _plan_risks(
     ]
     emptied = emptied_groups(
         nodes,
-        keep={
-            risk_id for risk_id, verdict in verdicts.items() if verdict.mode is not None
-        },
+        keep={risk_id for risk_id, verdict in verdicts.items() if verdict.reviewed},
     )
     for risk in risks:
         if risk.record_id in emptied:
@@ -433,7 +431,7 @@ def _coding_problems(
     lost_children: bool,
 ) -> list[tuple[ProblemKind, str]]:
     if not node.is_leaf:
-        if verdict.mode is None:
+        if not verdict.reviewed:
             return []
         return [(ProblemKind.CODED_GROUP, "A human coded this group, not a leaf")]
     problems = [

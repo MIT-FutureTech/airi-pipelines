@@ -51,13 +51,9 @@ class Disagreement(BaseModel, frozen=True):
 
 
 class Verdict(BaseModel, frozen=True):
-    """What human reviewers concluded about one risk.
+    """What human reviewers concluded about one risk."""
 
-    `mode` is the review mode the verdict was taken from, or None if no human has
-    reviewed the risk.
-    """
-
-    mode: ReviewMode | None
+    reviewed: bool
     not_a_risk: bool
     coding: Coding | None
     missing_fields: frozenset[ReviewField]
@@ -75,7 +71,7 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
     mode = _preferred_mode(human)
     if mode is None:
         return Verdict(
-            mode=None,
+            reviewed=False,
             not_a_risk=False,
             coding=None,
             missing_fields=frozenset(AXIS_FIELDS),
@@ -91,7 +87,7 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
     coders = {review.reviewer for review in chosen if review.field in AXIS_FIELDS}
     if dismissers and not coders - dismissers:
         return Verdict(
-            mode=mode,
+            reviewed=True,
             not_a_risk=True,
             coding=None,
             missing_fields=frozenset(),
@@ -130,7 +126,7 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
             )
 
     return Verdict(
-        mode=mode,
+        reviewed=True,
         not_a_risk=False,
         coding=_coding(values) if values.keys() == AXIS_FIELDS else None,
         missing_fields=frozenset(missing),
