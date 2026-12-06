@@ -178,6 +178,11 @@ class TestCleanDescription:
     def test_empties_a_description_that_repeats_the_name(self) -> None:
         assert clean(description="1. Prompt Injection").description == ""
 
+    def test_strips_a_heading_that_repeats_the_name(self) -> None:
+        cleaned = clean(description=f"Prompt injection: {LONG_QUOTE}")
+
+        assert cleaned.description == LONG_QUOTE
+
     def test_falls_back_to_the_quote(self) -> None:
         assert clean(supporting_quote=LONG_QUOTE).description == LONG_QUOTE
 
@@ -251,6 +256,14 @@ class TestQuote:
 
         assert cleaned.quote == EvidenceItem(text="", page=7, quote=LONG_QUOTE)
         assert question(TextCheck.QUOTE_ADDS, LONG_QUOTE) in cleaned.questions
+
+    def test_strips_a_heading_that_repeats_the_name(self) -> None:
+        cleaned = clean(
+            description="Hidden instructions in documents.",
+            supporting_quote=f"Prompt injection (Section 4): {LONG_QUOTE}",
+        )
+
+        assert cleaned.quote == EvidenceItem(text="", page=7, quote=LONG_QUOTE)
 
     def test_drops_a_quote_a_person_rejected(self) -> None:
         adds = question(TextCheck.QUOTE_ADDS, LONG_QUOTE)

@@ -144,7 +144,8 @@ def clean_text(
 ) -> CleanedText:
     """Tidy a new risk's name and description.
 
-    Heading codes go. The description is the first of the risk's description and its
+    Heading codes go, and so does a heading that repeats the name at the start of the
+    description or quote. The description is the first of the risk's description and its
     supporting quote that says more than the name, or nothing. It starts with a capital
     letter and, if short, is one line that ends with a period only when it is a full
     sentence. A quote that says more than the description becomes evidence, unless it
@@ -154,8 +155,8 @@ def clean_text(
     add to the description.
     """
     name = _one_line(strip_heading_code(name))
-    own = strip_heading_code(description)
-    quote = strip_heading_code(supporting_quote)
+    own = strip_name_heading(strip_heading_code(description), name)
+    quote = strip_name_heading(strip_heading_code(supporting_quote), name)
     questions: list[TextQuestion] = []
 
     cleaned = next((text for text in (own, quote) if not repeats_name(text, name)), "")
