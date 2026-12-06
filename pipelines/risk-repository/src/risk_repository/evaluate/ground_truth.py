@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
@@ -21,7 +22,7 @@ class CategoryLevel(StrEnum):
     SUBCATEGORY = "subcategory"
 
 
-class _UnresolvedRisk(BaseModel):
+class GroundTruthRecord(BaseModel):
     """Risk record with linked-record IDs not yet resolved to values."""
 
     ev_id: str = Field(validation_alias="Ev_ID")
@@ -112,12 +113,13 @@ async def fetch_ground_truth_risks(
         causal_table=DEFAULT_CAUSAL_TAXONOMY_TABLE,
         domain_table=DEFAULT_DOMAIN_TAXONOMY_TABLE,
     )
-    return await _fetch_risks(
-        client,
-        base_id=base_id,
-        doc_id_to_readable_id=doc_id_to_readable_id,
-        taxonomy=taxonomy,
-        view=view,
+    table = Table(client, base_id=base_id, table_name="AI Risk Database")
+    records = [
+        GroundTruthRecord.model_validate(record.fields)
+        async for record in table.iterate(view=view)
+    ]
+    return build_ground_truth_risks(
+        records, doc_id_to_readable_id=doc_id_to_readable_id, taxonomy=taxonomy
     )
 
 
@@ -274,37 +276,27 @@ def _parse_additional_evidence(value: str | None) -> list[str]:
         return [value]
 
 
-async def _fetch_risks(
-    client: AirtableClient,
+def build_ground_truth_risks(
+    records: Iterable[GroundTruthRecord],
     *,
-    base_id: str,
-    doc_id_to_readable_id: dict[str, str],
+    doc_id_to_readable_id: Mapping[str, str],
     taxonomy: TaxonomyRecords,
-    view: str | None,
 ) -> list[GroundTruthRisk]:
-    table = Table(client, base_id=base_id, table_name="AI Risk Database")
-    risks: list[GroundTruthRisk] = []
-    async for record in table.iterate(view=view):
-        raw = _UnresolvedRisk.model_validate(record.fields)
-        readable_id = doc_id_to_readable_id[raw.document_ids[0]]
-        risks.append(
-            GroundTruthRisk(
-                ev_id=raw.ev_id,
-                document_readable_id=readable_id,
-                category_level=_parse_category_level(raw.category_level),
-                category=raw.category,
-                subcategory=raw.subcategory,
-                description=raw.description or "",
-                quote=raw.quote,
-                additional_evidence=_parse_additional_evidence(
-                    raw.additional_evidence_raw
-                ),
-                page=raw.page,
-                entity=_resolve_causal(raw.entity_ids, taxonomy),
-                intent=_resolve_causal(raw.intent_ids, taxonomy),
-                timing=_resolve_causal(raw.timing_ids, taxonomy),
-                subdomain_code=_resolve_subdomain(raw.subdomain_ids, taxonomy),
-            )
+    return [
+        GroundTruthRisk(
+            ev_id=raw.ev_id,
+            document_readable_id=doc_id_to_readable_id[raw.document_ids[0]],
+            category_level=_parse_category_level(raw.category_level),
+            category=raw.category,
+            subcategory=raw.subcategory,
+            description=raw.description or "",
+            quote=raw.quote,
+            additional_evidence=_parse_additional_evidence(raw.additional_evidence_raw),
+            page=raw.page,
+            entity=_resolve_causal(raw.entity_ids, taxonomy),
+            intent=_resolve_causal(raw.intent_ids, taxonomy),
+            timing=_resolve_causal(raw.timing_ids, taxonomy),
+            subdomain_code=_resolve_subdomain(raw.subdomain_ids, taxonomy),
         )
-
-    return risks
+        for raw in records
+    ]
