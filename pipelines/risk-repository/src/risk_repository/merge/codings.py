@@ -63,13 +63,11 @@ class Verdict(BaseModel, frozen=True):
 def human_verdict(reviews: Iterable[Review]) -> Verdict:
     """Combine one risk's human reviews into a single verdict.
 
-    Anchored reviews take precedence over blind ones. Reviewers working in the same
-    mode must agree; where they do not, the field is reported as a disagreement rather
-    than resolved.
+    Every human reviewer must agree, whichever mode they reviewed in; where they do
+    not, the field is reported as a disagreement rather than resolved.
     """
     human = [review for review in reviews if review.is_human]
-    mode = _preferred_mode(human)
-    if mode is None:
+    if not human:
         return Verdict(
             reviewed=False,
             not_a_risk=False,
@@ -77,14 +75,12 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
             missing_fields=frozenset(AXIS_FIELDS),
             disagreements=(),
         )
-    chosen = [review for review in human if review.mode == mode]
-
     dismissers = {
         review.reviewer
-        for review in chosen
+        for review in human
         if review.field == ReviewField.VALIDITY and review.value == NOT_A_RISK
     }
-    coders = {review.reviewer for review in chosen if review.field in AXIS_FIELDS}
+    coders = {review.reviewer for review in human if review.field in AXIS_FIELDS}
     if dismissers and not coders - dismissers:
         return Verdict(
             reviewed=True,
@@ -110,7 +106,7 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
     missing: set[ReviewField] = set()
     for field in sorted(AXIS_FIELDS):
         values_by_reviewer = {
-            review.reviewer: review.value for review in chosen if review.field == field
+            review.reviewer: review.value for review in human if review.field == field
         }
         distinct = set(values_by_reviewer.values())
         if not distinct:
@@ -132,14 +128,6 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
         missing_fields=frozenset(missing),
         disagreements=tuple(disagreements),
     )
-
-
-def _preferred_mode(reviews: Iterable[Review]) -> ReviewMode | None:
-    modes = {review.mode for review in reviews}
-    for mode in (ReviewMode.ANCHORED, ReviewMode.BLIND):
-        if mode in modes:
-            return mode
-    return None
 
 
 def _coding(values: dict[ReviewField, str]) -> Coding:

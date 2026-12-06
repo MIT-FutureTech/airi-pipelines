@@ -85,7 +85,7 @@ class TestHumanVerdict:
         assert verdict.missing_fields == frozenset()
         assert verdict.disagreements == ()
 
-    def test_anchored_takes_precedence_over_blind(self) -> None:
+    def test_reports_disagreement_across_modes(self) -> None:
         blind = CODING.model_copy(update={"entity": Entity.AI})
 
         verdict = human_verdict(
@@ -95,9 +95,26 @@ class TestHumanVerdict:
             ]
         )
 
-        assert verdict.coding == CODING
+        assert verdict.coding is None
+        assert verdict.disagreements == (
+            Disagreement(
+                field=ReviewField.ENTITY,
+                values_by_reviewer={"Ada": "ai", "Grace": "human"},
+            ),
+        )
 
-    def test_falls_back_to_blind(self) -> None:
+    def test_agreement_across_modes_resolves(self) -> None:
+        verdict = human_verdict(
+            [
+                *codings("Ada", ReviewMode.BLIND),
+                *codings("Grace", ReviewMode.ANCHORED),
+            ]
+        )
+
+        assert verdict.coding == CODING
+        assert verdict.disagreements == ()
+
+    def test_takes_a_blind_coding(self) -> None:
         verdict = human_verdict(codings("Ada", ReviewMode.BLIND))
 
         assert verdict.reviewed
@@ -150,7 +167,7 @@ class TestHumanVerdict:
         assert verdict.coding is None
         assert verdict.missing_fields == frozenset()
 
-    def test_dismissal_in_a_lower_precedence_mode_is_ignored(self) -> None:
+    def test_reports_dismissal_contested_in_another_mode(self) -> None:
         verdict = human_verdict(
             [
                 dismissal("Ada", ReviewMode.BLIND),
@@ -159,7 +176,12 @@ class TestHumanVerdict:
         )
 
         assert not verdict.not_a_risk
-        assert verdict.coding == CODING
+        assert verdict.disagreements == (
+            Disagreement(
+                field=ReviewField.VALIDITY,
+                values_by_reviewer={"Ada": "not-a-risk", "Grace": "risk"},
+            ),
+        )
 
     def test_reports_dismissal_contested_by_another_reviewer(self) -> None:
         verdict = human_verdict(
