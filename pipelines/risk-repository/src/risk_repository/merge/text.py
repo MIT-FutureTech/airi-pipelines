@@ -22,7 +22,7 @@ _HEADING_CODE = re.compile(
     ^(?:
         (?:
             \#\d+                                        # #4
-          | [IVX]+(?:/[A-Z0-9]+)+\.                      # III/D/2.
+          | [IVX]+(?:/[A-Z0-9]+)*\.                      # IV.  III/D/2.
           | [A-Za-z]*(?:-[A-Za-z]+)*-?\d+(?:\.\d+)*[.:]  # 4.  T11.  AITech-7.1:  CT-DR-2:
         )\s+
       | \d+(?:\.\d+)+\s+(?=[A-Z])                        # 3.4 Security

@@ -62,6 +62,7 @@ class TestStripHeadingCode:
             "T-RR-1: Sexual intercourse",
             "III/D/2. Sexual intercourse",
             "II/1. Sexual intercourse",
+            "IV. Sexual intercourse",
             "#4 Sexual intercourse",
             "#4 (Sexual intercourse)",
             "  4.\nSexual intercourse ",
