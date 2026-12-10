@@ -65,20 +65,24 @@ class TestCoding:
 
 class TestHumanVerdict:
     def test_unreviewed_risk_is_missing_every_axis(self) -> None:
-        verdict = human_verdict([])
+        verdict = human_verdict([], deciding_reviewer=None)
 
         assert not verdict.reviewed
         assert verdict.coding is None
         assert verdict.missing_fields == AXIS_FIELDS
 
     def test_ignores_pipeline_reviews(self) -> None:
-        verdict = human_verdict(codings("pipeline:v1", ReviewMode.BLIND))
+        verdict = human_verdict(
+            codings("pipeline:v1", ReviewMode.BLIND), deciding_reviewer=None
+        )
 
         assert not verdict.reviewed
         assert verdict.coding is None
 
     def test_takes_a_single_reviewers_coding(self) -> None:
-        verdict = human_verdict(codings("Ada", ReviewMode.ANCHORED))
+        verdict = human_verdict(
+            codings("Ada", ReviewMode.ANCHORED), deciding_reviewer=None
+        )
 
         assert verdict.reviewed
         assert verdict.coding == CODING
@@ -92,7 +96,8 @@ class TestHumanVerdict:
             [
                 *codings("Ada", ReviewMode.BLIND, blind),
                 *codings("Grace", ReviewMode.ANCHORED),
-            ]
+            ],
+            deciding_reviewer=None,
         )
 
         assert verdict.coding is None
@@ -108,14 +113,17 @@ class TestHumanVerdict:
             [
                 *codings("Ada", ReviewMode.BLIND),
                 *codings("Grace", ReviewMode.ANCHORED),
-            ]
+            ],
+            deciding_reviewer=None,
         )
 
         assert verdict.coding == CODING
         assert verdict.disagreements == ()
 
     def test_takes_a_blind_coding(self) -> None:
-        verdict = human_verdict(codings("Ada", ReviewMode.BLIND))
+        verdict = human_verdict(
+            codings("Ada", ReviewMode.BLIND), deciding_reviewer=None
+        )
 
         assert verdict.reviewed
         assert verdict.coding == CODING
@@ -125,7 +133,8 @@ class TestHumanVerdict:
             [
                 *codings("Ada", ReviewMode.ANCHORED),
                 *codings("Grace", ReviewMode.ANCHORED),
-            ]
+            ],
+            deciding_reviewer=None,
         )
 
         assert verdict.coding == CODING
@@ -137,7 +146,8 @@ class TestHumanVerdict:
             [
                 *codings("Grace", ReviewMode.ANCHORED, other),
                 *codings("Ada", ReviewMode.ANCHORED),
-            ]
+            ],
+            deciding_reviewer=None,
         )
 
         assert verdict.coding is None
@@ -155,13 +165,15 @@ class TestHumanVerdict:
             if review.field != ReviewField.TIMING
         ]
 
-        verdict = human_verdict(partial)
+        verdict = human_verdict(partial, deciding_reviewer=None)
 
         assert verdict.coding is None
         assert verdict.missing_fields == {ReviewField.TIMING}
 
     def test_dismissal_marks_not_a_risk(self) -> None:
-        verdict = human_verdict([dismissal("Ada", ReviewMode.ANCHORED)])
+        verdict = human_verdict(
+            [dismissal("Ada", ReviewMode.ANCHORED)], deciding_reviewer=None
+        )
 
         assert verdict.not_a_risk
         assert verdict.coding is None
@@ -172,7 +184,8 @@ class TestHumanVerdict:
             [
                 dismissal("Ada", ReviewMode.BLIND),
                 *codings("Grace", ReviewMode.ANCHORED),
-            ]
+            ],
+            deciding_reviewer=None,
         )
 
         assert not verdict.not_a_risk
@@ -188,7 +201,8 @@ class TestHumanVerdict:
             [
                 dismissal("Ada", ReviewMode.ANCHORED),
                 *codings("Grace", ReviewMode.ANCHORED),
-            ]
+            ],
+            deciding_reviewer=None,
         )
 
         assert not verdict.not_a_risk
@@ -208,4 +222,83 @@ class TestHumanVerdict:
         ]
 
         with pytest.raises(ValueError, match=r"9\.9"):
-            human_verdict(reviews)
+            human_verdict(reviews, deciding_reviewer=None)
+
+
+class TestDecidingReviewer:
+    def test_settles_a_disagreement_with_their_answer(self) -> None:
+        other = CODING.model_copy(update={"intent": Intent.OTHER})
+
+        verdict = human_verdict(
+            [
+                *codings("Ada", ReviewMode.ANCHORED),
+                *codings("Grace", ReviewMode.ANCHORED, other),
+            ],
+            deciding_reviewer="Ada",
+        )
+
+        assert verdict.coding == CODING
+        assert verdict.disagreements == ()
+        assert verdict.settled == (
+            Disagreement(
+                field=ReviewField.INTENT,
+                values_by_reviewer={"Ada": "intentional", "Grace": "other"},
+            ),
+        )
+
+    def test_takes_others_answers_on_fields_they_left_blank(self) -> None:
+        other = CODING.model_copy(update={"intent": Intent.OTHER})
+        partial = [
+            review
+            for review in codings("Ada", ReviewMode.ANCHORED)
+            if review.field != ReviewField.SUBDOMAIN
+        ]
+
+        verdict = human_verdict(
+            [*partial, *codings("Grace", ReviewMode.ANCHORED, other)],
+            deciding_reviewer="Ada",
+        )
+
+        assert verdict.coding == CODING
+
+    def test_leaves_a_disagreement_they_took_no_part_in(self) -> None:
+        other = CODING.model_copy(update={"intent": Intent.OTHER})
+
+        verdict = human_verdict(
+            [
+                *codings("Ada", ReviewMode.ANCHORED),
+                *codings("Grace", ReviewMode.ANCHORED, other),
+            ],
+            deciding_reviewer="Hedy",
+        )
+
+        assert verdict.coding is None
+        assert [d.field for d in verdict.disagreements] == [ReviewField.INTENT]
+        assert verdict.settled == ()
+
+    def test_their_dismissal_marks_not_a_risk(self) -> None:
+        verdict = human_verdict(
+            [
+                dismissal("Ada", ReviewMode.ANCHORED),
+                *codings("Grace", ReviewMode.ANCHORED),
+            ],
+            deciding_reviewer="Ada",
+        )
+
+        assert verdict.not_a_risk
+        assert verdict.coding is None
+        assert [d.field for d in verdict.settled] == [ReviewField.VALIDITY]
+
+    def test_their_coding_overrides_a_dismissal(self) -> None:
+        verdict = human_verdict(
+            [
+                dismissal("Ada", ReviewMode.ANCHORED),
+                *codings("Grace", ReviewMode.ANCHORED),
+            ],
+            deciding_reviewer="Grace",
+        )
+
+        assert not verdict.not_a_risk
+        assert verdict.coding == CODING
+        assert verdict.disagreements == ()
+        assert [d.field for d in verdict.settled] == [ReviewField.VALIDITY]

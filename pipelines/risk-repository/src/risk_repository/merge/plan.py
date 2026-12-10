@@ -224,7 +224,9 @@ def plan_merge(
                 next_paper_id += 1
             paper_risks = risks_by_paper[candidate.quick_ref]
             verdicts = {
-                risk.record_id: human_verdict(reviews_by_risk[risk.record_id])
+                risk.record_id: human_verdict(
+                    reviews_by_risk[risk.record_id], deciding_reviewer=None
+                )
                 for risk in paper_risks
             }
             document, document_problems = _plan_document(

@@ -51,20 +51,27 @@ class Disagreement(BaseModel, frozen=True):
 
 
 class Verdict(BaseModel, frozen=True):
-    """What human reviewers concluded about one risk."""
+    """What human reviewers concluded about one risk.
+
+    `settled` lists the disagreements that the deciding reviewer's answer settled.
+    """
 
     reviewed: bool
     not_a_risk: bool
     coding: Coding | None
     missing_fields: frozenset[ReviewField]
     disagreements: tuple[Disagreement, ...]
+    settled: tuple[Disagreement, ...]
 
 
-def human_verdict(reviews: Iterable[Review]) -> Verdict:
+def human_verdict(
+    reviews: Iterable[Review], *, deciding_reviewer: str | None
+) -> Verdict:
     """Combine one risk's human reviews into a single verdict.
 
-    Every human reviewer must agree, whichever mode they reviewed in; where they do
-    not, the field is reported as a disagreement rather than resolved.
+    Every human reviewer must agree, whichever mode they reviewed in. Where they do
+    not, the deciding reviewer's answer settles the field if they gave one; otherwise
+    the field is reported as a disagreement.
     """
     human = [review for review in reviews if review.is_human]
     if not human:
@@ -74,6 +81,7 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
             coding=None,
             missing_fields=frozenset(AXIS_FIELDS),
             disagreements=(),
+            settled=(),
         )
     dismissers = {
         review.reviewer
@@ -82,25 +90,24 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
     }
     coders = {review.reviewer for review in human if review.field in AXIS_FIELDS}
     if dismissers and not coders - dismissers:
-        return Verdict(
-            reviewed=True,
-            not_a_risk=True,
-            coding=None,
-            missing_fields=frozenset(),
-            disagreements=(),
-        )
+        return _dismissed(settled=())
 
     disagreements: list[Disagreement] = []
+    settled: list[Disagreement] = []
     if dismissers:
-        disagreements.append(
-            Disagreement(
-                field=ReviewField.VALIDITY,
-                values_by_reviewer={
-                    reviewer: NOT_A_RISK if reviewer in dismissers else RISK
-                    for reviewer in sorted(dismissers | coders)
-                },
-            )
+        validity = Disagreement(
+            field=ReviewField.VALIDITY,
+            values_by_reviewer={
+                reviewer: NOT_A_RISK if reviewer in dismissers else RISK
+                for reviewer in sorted(dismissers | coders)
+            },
         )
+        if deciding_reviewer in dismissers:
+            return _dismissed(settled=(validity,))
+        if deciding_reviewer in coders:
+            settled.append(validity)
+        else:
+            disagreements.append(validity)
 
     values: dict[ReviewField, str] = {}
     missing: set[ReviewField] = set()
@@ -114,12 +121,18 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
         elif len(distinct) == 1:
             values[field] = distinct.pop()
         else:
-            disagreements.append(
-                Disagreement(
-                    field=field,
-                    values_by_reviewer=dict(sorted(values_by_reviewer.items())),
-                )
+            disagreement = Disagreement(
+                field=field,
+                values_by_reviewer=dict(sorted(values_by_reviewer.items())),
             )
+            if (
+                deciding_reviewer is not None
+                and deciding_reviewer in values_by_reviewer
+            ):
+                values[field] = values_by_reviewer[deciding_reviewer]
+                settled.append(disagreement)
+            else:
+                disagreements.append(disagreement)
 
     return Verdict(
         reviewed=True,
@@ -127,6 +140,18 @@ def human_verdict(reviews: Iterable[Review]) -> Verdict:
         coding=_coding(values) if values.keys() == AXIS_FIELDS else None,
         missing_fields=frozenset(missing),
         disagreements=tuple(disagreements),
+        settled=tuple(settled),
+    )
+
+
+def _dismissed(*, settled: tuple[Disagreement, ...]) -> Verdict:
+    return Verdict(
+        reviewed=True,
+        not_a_risk=True,
+        coding=None,
+        missing_fields=frozenset(),
+        disagreements=(),
+        settled=settled,
     )
 
 
