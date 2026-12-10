@@ -56,6 +56,7 @@ class ProblemKind(StrEnum):
     EXTRACTOR_NOT_STAFF = "extractor not in Staff"
     UNCODED_LEAF = "uncoded leaf"
     DISAGREEMENT = "reviewers disagree"
+    SETTLED_DISAGREEMENT = "disagreement settled"
     CODED_GROUP = "coded group"
     NOT_A_RISK = "not a risk"
     EMPTIED_GROUP = "group left empty"
@@ -76,6 +77,7 @@ SEVERITIES = {
     ProblemKind.UNCODED_LEAF: Severity.BLOCKING,
     ProblemKind.DISAGREEMENT: Severity.BLOCKING,
     ProblemKind.CODED_GROUP: Severity.BLOCKING,
+    ProblemKind.SETTLED_DISAGREEMENT: Severity.WARNING,
     ProblemKind.NOT_A_RISK: Severity.WARNING,
     ProblemKind.EMPTIED_GROUP: Severity.WARNING,
     ProblemKind.NO_DESCRIPTION: Severity.WARNING,
@@ -195,6 +197,7 @@ def plan_merge(
     production_documents: Iterable[ProductionDocument],
     staff: Iterable[StaffMember],
     staff_aliases: Mapping[str, str],
+    deciding_reviewer: str | None,
     text_answers: Mapping[AnswerKey, bool],
 ) -> list[PaperPlan]:
     """Plan the production rows for each new paper.
@@ -231,7 +234,8 @@ def plan_merge(
             paper_risks = risks_by_paper[candidate.quick_ref]
             verdicts = {
                 risk.record_id: human_verdict(
-                    reviews_by_risk[risk.record_id], deciding_reviewer=None
+                    reviews_by_risk[risk.record_id],
+                    deciding_reviewer=deciding_reviewer,
                 )
                 for risk in paper_risks
             }
@@ -374,7 +378,12 @@ def _plan_risks(
         )
 
     for risk in risks:
-        if verdicts[risk.record_id].not_a_risk and risk.origin != REJECTED_ORIGIN:
+        if risk.origin == REJECTED_ORIGIN:
+            continue
+        verdict = verdicts[risk.record_id]
+        for disagreement in verdict.settled:
+            report(risk, ProblemKind.SETTLED_DISAGREEMENT, _describe(disagreement))
+        if verdict.not_a_risk:
             report(risk, ProblemKind.NOT_A_RISK, "Left out of the copy")
 
     nodes = [

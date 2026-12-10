@@ -135,6 +135,7 @@ def plan_one(
     *,
     paper: CandidatePaper | None = None,
     text_answers: dict[AnswerKey, bool] | None = None,
+    deciding_reviewer: str | None = None,
 ) -> PaperPlan:
     [plan] = plan_merge(
         [paper or candidate()],
@@ -143,6 +144,7 @@ def plan_one(
         production_documents=PRODUCTION,
         staff=STAFF,
         staff_aliases={"Ada": "Ada Lovelace"},
+        deciding_reviewer=deciding_reviewer,
         text_answers=text_answers or {},
     )
     return plan
@@ -185,6 +187,7 @@ class TestPlanDocuments:
             production_documents=PRODUCTION,
             staff=STAFF,
             staff_aliases={"Ada": "Ada Lovelace"},
+            deciding_reviewer=None,
             text_answers={},
         )
 
@@ -200,6 +203,7 @@ class TestPlanDocuments:
             production_documents=PRODUCTION,
             staff=STAFF,
             staff_aliases={"Ada": "Ada Lovelace"},
+            deciding_reviewer=None,
             text_answers={},
         )
 
@@ -237,6 +241,7 @@ class TestPlanDocuments:
             production_documents=[*PRODUCTION, copied],
             staff=STAFF,
             staff_aliases={"Ada": "Ada Lovelace"},
+            deciding_reviewer=None,
             text_answers={},
         )
 
@@ -256,6 +261,7 @@ class TestPlanDocuments:
             production_documents=PRODUCTION,
             staff=STAFF,
             staff_aliases={},
+            deciding_reviewer=None,
             text_answers={},
         )
 
@@ -271,6 +277,7 @@ class TestPlanDocuments:
                 production_documents=PRODUCTION,
                 staff=STAFF,
                 staff_aliases={"Grace": "Grace Hopper"},
+                deciding_reviewer=None,
                 text_answers={},
             )
 
@@ -401,6 +408,38 @@ class TestPlanRisks:
 
         assert kinds(plan.problems) == [("Doe2025.01", ProblemKind.DISAGREEMENT)]
         assert plan.problems[0].detail == "entity: Ada=ai, Grace=human"
+
+    def test_lets_the_deciding_reviewer_settle_a_disagreement(self) -> None:
+        one = risk("01")
+        other = CODING.model_copy(update={"entity": Entity.HUMAN})
+
+        plan = plan_one(
+            [one],
+            [*coded(one, "Ada"), *coded(one, "Grace", other)],
+            deciding_reviewer="Grace",
+        )
+
+        assert not plan.is_blocked
+        assert plan.risks[0].coding == other
+        assert kinds(plan.problems) == [
+            ("Doe2025.01", ProblemKind.SETTLED_DISAGREEMENT)
+        ]
+        assert plan.problems[0].detail == "entity: Ada=ai, Grace=human"
+
+    def test_lists_a_dismissal_the_deciding_reviewer_settled(self) -> None:
+        kept, contested = risk("01"), risk("02")
+
+        plan = plan_one(
+            [kept, contested],
+            [*coded(kept), dismissed(contested), *coded(contested, "Grace")],
+            deciding_reviewer="Ada",
+        )
+
+        assert [r.source_readable_id for r in plan.risks] == ["Doe2025.01"]
+        assert kinds(plan.problems) == [
+            ("Doe2025.02", ProblemKind.SETTLED_DISAGREEMENT),
+            ("Doe2025.02", ProblemKind.NOT_A_RISK),
+        ]
 
     def test_falls_back_to_the_supporting_quote(self) -> None:
         one = risk("01", description=" ", supporting_quote=QUOTE)

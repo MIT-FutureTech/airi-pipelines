@@ -51,6 +51,13 @@ class MergeSettings(
             yes or no. Questions left unanswered are reported as problems.
         """,
     )
+    deciding_reviewer: str | None = Field(
+        default=None,
+        description="""
+            Classification reviewer whose answer settles any field on which reviewers
+            disagree. Each settled disagreement is listed as a warning.
+        """,
+    )
     staff_alias: dict[str, str] = Field(
         default={},
         description="""

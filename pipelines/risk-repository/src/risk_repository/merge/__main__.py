@@ -74,6 +74,7 @@ async def main() -> None:
             production_documents=production_documents,
             staff=staff,
             staff_aliases=settings.staff_alias,
+            deciding_reviewer=settings.deciding_reviewer,
             text_answers=text_answers,
         )
         write_plan(plans, problems, text_answers, settings.output_dir)
