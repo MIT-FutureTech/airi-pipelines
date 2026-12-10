@@ -6,7 +6,13 @@ from enum import StrEnum
 from pydantic import BaseModel
 
 from risk_repository.classify_pending.risks import REJECTED_ORIGIN
-from risk_repository.merge.codings import Coding, Review, Verdict, human_verdict
+from risk_repository.merge.codings import (
+    Coding,
+    Disagreement,
+    Review,
+    Verdict,
+    human_verdict,
+)
 from risk_repository.merge.documents import (
     SCREENING_DOC_TYPES,
     DocType,
@@ -465,14 +471,7 @@ def _coding_problems(
             return []
         return [(ProblemKind.CODED_GROUP, "A human coded this group, not a leaf")]
     problems = [
-        (
-            ProblemKind.DISAGREEMENT,
-            f"{disagreement.field}: "
-            + ", ".join(
-                f"{reviewer}={value}"
-                for reviewer, value in disagreement.values_by_reviewer.items()
-            ),
-        )
+        (ProblemKind.DISAGREEMENT, _describe(disagreement))
         for disagreement in verdict.disagreements
     ]
     if verdict.missing_fields:
@@ -481,6 +480,13 @@ def _coding_problems(
             detail += "; became a leaf when all its children were left out"
         problems.append((ProblemKind.UNCODED_LEAF, detail))
     return problems
+
+
+def _describe(disagreement: Disagreement) -> str:
+    return f"{disagreement.field}: " + ", ".join(
+        f"{reviewer}={value}"
+        for reviewer, value in disagreement.values_by_reviewer.items()
+    )
 
 
 def _order(risk: RiskRecord) -> tuple[int, ...]:
