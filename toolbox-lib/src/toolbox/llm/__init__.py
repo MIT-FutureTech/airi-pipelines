@@ -1,6 +1,7 @@
 from toolbox.llm.client import LLMClient
 from toolbox.llm.data_types import (
     Message,
+    PdfFile,
     ReasoningEffort,
     StructuredResult,
     TextResult,
@@ -16,6 +17,7 @@ __all__ = [
     "Message",
     "OpenAIClient",
     "OpenRouterClient",
+    "PdfFile",
     "ReasoningEffort",
     "StructuredResult",
     "TextResult",
