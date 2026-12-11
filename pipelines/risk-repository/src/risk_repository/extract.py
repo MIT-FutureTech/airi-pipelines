@@ -1,4 +1,6 @@
 import logging
+from collections.abc import Sequence
+from typing import Protocol
 
 import httpx
 from pydantic import BaseModel, Field
@@ -37,6 +39,53 @@ class ExtractedRisk(BaseModel):
 
 class ExtractionResult(BaseModel):
     risks: list[ExtractedRisk]
+
+
+class RiskWithParent(Protocol):
+    name: str
+    parent: str | None
+
+
+def resolve_parents(risks: Sequence[RiskWithParent]) -> list[int | None]:
+    first_index_by_name: dict[str, int] = {}
+    for index, risk in enumerate(risks):
+        first_index_by_name.setdefault(risk.name, index)
+
+    parents: list[int | None] = []
+    for risk in risks:
+        if not risk.parent:
+            parents.append(None)
+        elif risk.parent in first_index_by_name:
+            parents.append(first_index_by_name[risk.parent])
+        else:
+            logger.warning(
+                f"Placing {risk.name!r} at the top level: its parent {risk.parent!r}"
+                " is not among the extracted risks"
+            )
+            parents.append(None)
+
+    resolved: list[int | None] = []
+    for index, parent in enumerate(parents):
+        if _leads_into_loop(index, parents):
+            logger.warning(
+                f"Placing {risks[index].name!r} at the top level:"
+                " its chain of parents loops"
+            )
+            resolved.append(None)
+        else:
+            resolved.append(parent)
+    return resolved
+
+
+def _leads_into_loop(start: int, parents: Sequence[int | None]) -> bool:
+    visited = {start}
+    current = parents[start]
+    while current is not None:
+        if current in visited:
+            return True
+        visited.add(current)
+        current = parents[current]
+    return False
 
 
 async def extract_risks(
