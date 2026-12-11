@@ -6,7 +6,12 @@ from httpx import Request, Response
 from openai import Omit, RateLimitError
 from pydantic import BaseModel, ValidationError
 
-from toolbox.llm import Message, OpenAIClient, ToolboxLLMInvalidResponseError
+from toolbox.llm import (
+    Message,
+    OpenAIClient,
+    PdfFile,
+    ToolboxLLMInvalidResponseError,
+)
 
 from .helpers import (
     FAKE_MODEL,
@@ -212,6 +217,63 @@ class TestGenerateStructured:
 
             mock_parse = cast(AsyncMock, client._client.responses.parse)
             assert mock_parse.call_count == 5
+
+
+class TestMessageContent:
+    async def test_sends_a_message_without_files_as_text(self) -> None:
+        response = make_unstructured_response("ok")
+        async with make_mock_openai_client([response]) as client:
+            await client.generate([Message(role="user", content="Hi")])
+
+            mock_create = cast(AsyncMock, client._client.responses.create)
+            [message] = mock_create.call_args.kwargs["input"]
+            assert message["content"] == "Hi"
+
+    async def test_sends_pdf_files_after_the_text(self) -> None:
+        response = make_structured_response(SENTIMENT_RESPONSE)
+        files = (
+            PdfFile(filename="first.pdf", content=b"%PDF-first"),
+            PdfFile(filename="second.pdf", content=b"%PDF-second"),
+        )
+        async with make_mock_openai_client([response]) as client:
+            await client.generate_structured(
+                [Message(role="user", content="Summarize these", files=files)],
+                Sentiment,
+            )
+
+            mock_parse = cast(AsyncMock, client._client.responses.parse)
+            [message] = mock_parse.call_args.kwargs["input"]
+            assert message["content"] == [
+                {"type": "input_text", "text": "Summarize these"},
+                {
+                    "type": "input_file",
+                    "filename": "first.pdf",
+                    "file_data": "data:application/pdf;base64,JVBERi1maXJzdA==",
+                },
+                {
+                    "type": "input_file",
+                    "filename": "second.pdf",
+                    "file_data": "data:application/pdf;base64,JVBERi1zZWNvbmQ=",
+                },
+            ]
+
+    async def test_retries_a_message_with_binary_file_content(self) -> None:
+        unparsed = make_structured_response(SENTIMENT_RESPONSE)
+        output = unparsed.output[0]
+        assert output.type == "message"
+        content = output.content[0]
+        assert content.type == "output_text"
+        content.parsed = None
+        parsed = make_structured_response(SENTIMENT_RESPONSE)
+        file = PdfFile(filename="scan.pdf", content=b"%PDF\xff\xfe")
+
+        async with make_mock_openai_client([unparsed, parsed]) as client:
+            result = await client.generate_structured(
+                [Message(role="user", content="Rate this", files=(file,))],
+                Sentiment,
+            )
+
+            assert result.value == SENTIMENT_RESPONSE
 
 
 class Capital(BaseModel):

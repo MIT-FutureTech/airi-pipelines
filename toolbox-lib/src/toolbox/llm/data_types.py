@@ -28,6 +28,7 @@ class PdfFile(
 class Message(BaseModel, frozen=True):
     role: Literal["user", "assistant", "system"]
     content: str
+    files: tuple[PdfFile, ...] = ()
 
 
 class TokenUsage(BaseModel, frozen=True):
