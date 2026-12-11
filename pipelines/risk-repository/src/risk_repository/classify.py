@@ -330,6 +330,10 @@ async def classify_documents(
         )
 
 
+def extracted_risk_id(readable_id: str, index: int) -> str:
+    return f"{readable_id}-{index:03}"
+
+
 def extracted_risk_nodes(risk: ExtractedRisk, *, risk_id: str) -> tuple[RiskNode, ...]:
     if risk.subcategory.strip():
         name = risk.subcategory
@@ -374,7 +378,7 @@ def _documents_to_classify(
                     node
                     for i, risk in enumerate(extraction.risks)
                     for node in extracted_risk_nodes(
-                        risk, risk_id=f"{record.readable_id}-{i:03}"
+                        risk, risk_id=extracted_risk_id(record.readable_id, i)
                     )
                 )
             ),
