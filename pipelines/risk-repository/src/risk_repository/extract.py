@@ -3,7 +3,7 @@ import logging
 import httpx
 from pydantic import BaseModel, Field
 
-from risk_repository.documents import get_full_text
+from risk_repository.documents import get_pdf
 from risk_repository.records import DocumentRecord
 from risk_repository.results import (
     PipelineStage,
@@ -13,7 +13,7 @@ from risk_repository.results import (
 )
 from risk_repository.settings import RiskRepositorySettings
 from toolbox.concurrency import ConcurrentMap
-from toolbox.llm import LLMClient, Message
+from toolbox.llm import LLMClient, Message, PdfFile
 from toolbox.log import log_context
 
 logger = logging.getLogger(__name__)
@@ -40,11 +40,11 @@ class ExtractionResult(BaseModel):
 
 async def extract_risks(
     client: LLMClient,
-    document: str,
+    document: PdfFile,
 ) -> ExtractionResult:
     messages = [
         Message(role="system", content=EXTRACTION_SYSTEM_PROMPT),
-        Message(role="user", content=format_extraction_user_prompt(document)),
+        Message(role="user", content=_EXTRACTION_USER_PROMPT, files=(document,)),
     ]
     result = await client.generate_structured(messages, ExtractionResult)
     if result.usage is None:
@@ -80,18 +80,8 @@ When generating your response, follow the field order of the schema: the first f
 """
 
 _EXTRACTION_USER_PROMPT = """
-Extract the named risk categories and subcategories from the following document.
-
-<document>
-
-{document}
-
-</document>
+Extract the named risk categories and subcategories from the attached document.
 """
-
-
-def format_extraction_user_prompt(document: str) -> str:
-    return _EXTRACTION_USER_PROMPT.format(document=document)
 
 
 async def _extract_one(
@@ -107,15 +97,16 @@ async def _extract_one(
         )
         if not settings.force and output_path.exists():
             return
-        full_text = await get_full_text(
+        pdf_path = await get_pdf(
             record,
             cache_dir=settings.download_cache_dir,
             client=http_client,
         )
-        if full_text is None:
-            logger.warning("Skipping extraction: no full text available")
+        if pdf_path is None:
+            logger.warning("Skipping extraction: no PDF available")
             return
-        extraction = await extract_risks(llm, full_text)
+        document = PdfFile(filename=pdf_path.name, content=pdf_path.read_bytes())
+        extraction = await extract_risks(llm, document)
         save(output_path, extraction)
         invalidate_downstream(
             settings.output_dir, PipelineStage.EXTRACT, record.readable_id
