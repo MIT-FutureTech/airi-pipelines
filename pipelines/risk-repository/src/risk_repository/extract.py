@@ -15,6 +15,7 @@ from risk_repository.settings import RiskRepositorySettings
 from toolbox.concurrency import ConcurrentMap
 from toolbox.llm import LLMClient, Message, PdfFile
 from toolbox.log import log_context
+from toolbox.text_processing.pdf import downsample_images
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +84,25 @@ _EXTRACTION_USER_PROMPT = """
 Extract the named risk categories and subcategories from the attached document.
 """
 
+_MAX_PDF_BYTES = 8_000_000
+_DOWNSAMPLED_IMAGE_DPI = 150
+_DOWNSAMPLED_JPEG_QUALITY = 80
+
+
+def _shrink_large_pdf(content: bytes, *, max_bytes: int) -> bytes:
+    if len(content) <= max_bytes:
+        return content
+    downsampled = downsample_images(
+        content,
+        target_dpi=_DOWNSAMPLED_IMAGE_DPI,
+        jpeg_quality=_DOWNSAMPLED_JPEG_QUALITY,
+    )
+    logger.info(
+        f"Downsampled the PDF's images: {len(content) / 1e6:.1f} MB"
+        f" -> {len(downsampled) / 1e6:.1f} MB"
+    )
+    return min(content, downsampled, key=len)
+
 
 async def _extract_one(
     record: DocumentRecord,
@@ -105,7 +125,8 @@ async def _extract_one(
         if pdf_path is None:
             logger.warning("Skipping extraction: no PDF available")
             return
-        document = PdfFile(filename=pdf_path.name, content=pdf_path.read_bytes())
+        content = _shrink_large_pdf(pdf_path.read_bytes(), max_bytes=_MAX_PDF_BYTES)
+        document = PdfFile(filename=pdf_path.name, content=content)
         extraction = await extract_risks(llm, document)
         save(output_path, extraction)
         invalidate_downstream(
