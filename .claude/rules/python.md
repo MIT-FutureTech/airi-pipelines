@@ -3,7 +3,7 @@ paths:
   - "**/*.py"
 ---
 
-# Python Guidelines
+# Python guidelines
 
 This repository uses Python 3.12 or later. Take advantage of newer features. Compatibility with older Python versions is not required.
 
@@ -15,11 +15,11 @@ Prefer `uv` for all Python and package commands over the system Python and `pip`
 
 No `from __future__ import annotations`.
 
-## String Interpolation
+## String interpolation
 
 Use f-strings over %-style formatting, even for logging statements.
 
-## Data Modeling
+## Data modeling
 
 Prefer Pydantic over dicts, TypedDicts, and dataclasses.
 
@@ -27,11 +27,11 @@ Prefer Pydantic over dicts, TypedDicts, and dataclasses.
 
 Use asyncio.
 
-## Test Organization
+## Test organization
 
 Mirror source layout: `src/mypackage/mymodule.py` maps to `tests/mypackage/test_mymodule.py`. Group related test cases into a test class.
 
-## Automated Checks
+## Automated checks
 
 Run from the repository root:
 

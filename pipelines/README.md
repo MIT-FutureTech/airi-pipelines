@@ -1,6 +1,6 @@
-# Information Processing Pipelines
+# Information processing pipelines
 
-## Creating a New Pipeline
+## Creating a new pipeline
 
 ```bash
 mkdir my-new-pipeline/

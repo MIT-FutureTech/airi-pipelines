@@ -5,7 +5,7 @@
   </picture>
 </a>
 
-# AIRI Pipelines
+# AIRI pipelines
 
 LLM pipelines for the AI Risk Repository and other projects of the
 [AI Risk Initiative](https://airisk.mit.edu/) (AIRI), part of
@@ -13,35 +13,35 @@ LLM pipelines for the AI Risk Repository and other projects of the
 
 ## Projects
 
-### [Toolbox Library](/toolbox-lib/README.md)
+### [Toolbox library](/toolbox-lib/README.md)
 
 Toolbox is a Python library containing functionality which is shared across
 multiple pipelines.
 
-### [Risk Repository Pipeline](/pipelines/risk-repository/README.md)
+### [Risk Repository pipeline](/pipelines/risk-repository/README.md)
 
 This pipeline screens academic papers, extracts the AI risks they describe and
 classifies those risks according to the Repository's taxonomies. It also
 includes functionality for evaluating the pipeline against ground-truth, as well
 as web apps for reviewing the pipeline's output.
 
-### [Organization Mitigations Pipeline](/pipelines/org-mitigations/README.md)
+### [Organization mitigations pipeline](/pipelines/org-mitigations/README.md)
 
 This pipeline searches corporate documents for evidence of how companies
 mitigate risks from AI, then classifies each mitigation it finds. It also
 contains a web app for reviewing the results.
 
-### [AGORA Screening Pipeline](/pipelines/agora-screening/README.md)
+### [AGORA screening pipeline](/pipelines/agora-screening/README.md)
 
 This pipeline scores candidate policy documents on whether they fall within the
 scope of [AGORA](https://agora.eto.tech/), a database of AI laws, regulations
 and standards.
 
-## Developer Notes
+## Developer notes
 
 ### Setup
 
-#### Python Dependencies
+#### Python dependencies
 
 For Python dependencies, make sure you have
 [`uv` installed](https://docs.astral.sh/uv/getting-started/installation/). Then
@@ -51,7 +51,7 @@ run this command from the root of the repository:
 uv sync --all-packages
 ```
 
-#### `.env` File
+#### `.env` file
 
 Make a copy of the example file:
 
@@ -61,7 +61,7 @@ cp -n .env.example .env
 
 Then fill in the required environment variables in the new `.env` file.
 
-#### Git Hooks
+#### Git hooks
 
 Run this command once to configure git hooks to automatically run checks before
 committing and pushing changes.
@@ -81,7 +81,7 @@ If you are new to branches and pull requests,
 Your friendly neighborhood AI assistant will also happily walk you through the
 process.
 
-### Automated Checks
+### Automated checks
 
 There are several tools for helping to promote code correctness and consistency.
 The pre-commit hook runs some of these automatically during each commit.

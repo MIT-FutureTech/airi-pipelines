@@ -1,4 +1,4 @@
-# Risk Repository Output
+# Risk Repository output
 
 Use this folder to store pipeline outputs.
 Everything inside it is ignored by git by default.

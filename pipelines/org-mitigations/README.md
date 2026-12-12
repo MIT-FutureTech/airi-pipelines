@@ -1,4 +1,4 @@
-# Organization Mitigations
+# Organization mitigations
 
 A project to understand how organizations are mitigating risks from AI
 

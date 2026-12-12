@@ -4,7 +4,7 @@ paths:
   - "**/*.tsx"
 ---
 
-# TypeScript Guidelines
+# TypeScript guidelines
 
 ## React
 

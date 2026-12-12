@@ -1,4 +1,4 @@
-# Toolbox Library
+# Toolbox library
 
 ## Tests
 

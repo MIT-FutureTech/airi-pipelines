@@ -1,4 +1,4 @@
-# Organization Mitigations Reviewer
+# Organization mitigations reviewer
 
 A web app where people judge whether a company meets the bar for a kind of
 mitigation, using the evidence the pipeline found. It saves their judgements to

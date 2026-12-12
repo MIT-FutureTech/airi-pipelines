@@ -4,7 +4,7 @@ globs: **/*.ts, **/*.tsx
 alwaysApply: false
 ---
 
-# TypeScript Guidelines
+# TypeScript guidelines
 
 ## React
 

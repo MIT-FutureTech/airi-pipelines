@@ -1,4 +1,4 @@
-# Coding Guidelines
+# Coding guidelines
 
 ## Comments
 
@@ -14,7 +14,7 @@ Remember the Zen of Python:
 - In the face of ambiguity, refuse the temptation to guess.
 - Example: make parameters required unless there's a very good reason to make them optional.
 
-## Error Handling
+## Error handling
 
 Minimize try/except. They mask bugs. Add them reactively, not proactively. When necessary, scope narrowly and log.
 
