@@ -1,9 +1,9 @@
 from collections.abc import Sequence
 
 import pymupdf
-from pydantic import BaseModel
 
 from risk_repository.extract import (
+    ExtractedRisk,
     ExtractionResult,
     _shrink_large_pdf,
     extract_risks,
@@ -51,52 +51,59 @@ class TestShrinkLargePdf:
         assert len(shrunk) < len(pdf)
 
 
-class Risk(BaseModel):
-    name: str
-    parent: str | None
+def extracted(name: str, *, parent: str | None) -> ExtractedRisk:
+    return ExtractedRisk(
+        name=name,
+        definition="",
+        additional_info=[],
+        parent=parent,
+        page=1,
+        quote="",
+        axis_links=[],
+    )
 
 
 class TestResolveParents:
     def test_links_each_risk_to_its_named_parent(self) -> None:
         risks = [
-            Risk(name="Leaf", parent="Branch"),
-            Risk(name="Root", parent=None),
-            Risk(name="Branch", parent="Root"),
+            extracted("Leaf", parent="Branch"),
+            extracted("Root", parent=None),
+            extracted("Branch", parent="Root"),
         ]
 
         assert resolve_parents(risks) == [2, None, 1]
 
     def test_treats_an_empty_parent_as_the_top_level(self) -> None:
-        risks = [Risk(name="Root", parent="")]
+        risks = [extracted("Root", parent="")]
 
         assert resolve_parents(risks) == [None]
 
     def test_links_a_shared_name_to_its_first_risk(self) -> None:
         risks = [
-            Risk(name="Other", parent=None),
-            Risk(name="Other", parent=None),
-            Risk(name="Leaf", parent="Other"),
+            extracted("Other", parent=None),
+            extracted("Other", parent=None),
+            extracted("Leaf", parent="Other"),
         ]
 
         assert resolve_parents(risks) == [None, None, 0]
 
     def test_places_a_risk_with_an_unknown_parent_at_the_top_level(self) -> None:
-        risks = [Risk(name="Leaf", parent="Missing")]
+        risks = [extracted("Leaf", parent="Missing")]
 
         assert resolve_parents(risks) == [None]
 
     def test_places_a_risk_that_is_its_own_parent_at_the_top_level(self) -> None:
-        risks = [Risk(name="Loop", parent="Loop")]
+        risks = [extracted("Loop", parent="Loop")]
 
         assert resolve_parents(risks) == [None]
 
     def test_places_every_risk_in_or_under_a_loop_at_the_top_level(self) -> None:
         risks = [
-            Risk(name="First", parent="Second"),
-            Risk(name="Second", parent="First"),
-            Risk(name="Leaf", parent="First"),
-            Risk(name="Root", parent=None),
-            Risk(name="Branch", parent="Root"),
+            extracted("First", parent="Second"),
+            extracted("Second", parent="First"),
+            extracted("Leaf", parent="First"),
+            extracted("Root", parent=None),
+            extracted("Branch", parent="Root"),
         ]
 
         assert resolve_parents(risks) == [None, None, None, None, 3]

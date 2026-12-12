@@ -1,6 +1,5 @@
 import logging
 from collections.abc import Sequence
-from typing import Protocol
 
 import httpx
 from pydantic import BaseModel
@@ -63,12 +62,7 @@ class ExtractionResult(BaseModel):
     dimensions: list[Dimension]
 
 
-class RiskWithParent(Protocol):
-    name: str
-    parent: str | None
-
-
-def resolve_parents(risks: Sequence[RiskWithParent]) -> list[int | None]:
+def resolve_parents(risks: Sequence[ExtractedRisk]) -> list[int | None]:
     first_index_by_name: dict[str, int] = {}
     for index, risk in enumerate(risks):
         first_index_by_name.setdefault(risk.name, index)
