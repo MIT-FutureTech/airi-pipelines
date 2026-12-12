@@ -21,6 +21,8 @@ from toolbox.llm import LLMClient, Message, ToolboxLLMInvalidResponseError
 from toolbox.log import log_context
 
 logger = logging.getLogger(__name__)
+# Papers which score at least this high proceed to extraction
+FULL_TEXT_SCREENING_THRESOLD = 3
 
 
 class Decision(StrEnum):
@@ -551,8 +553,7 @@ def _filter_abstract_screen(output_path: Path) -> bool:
 
 def _filter_full_text_screen(output_path: Path) -> bool:
     screening = load(output_path, FullTextScreeningResult)
-    # This is a placeholder threshold which hasn't been tuned
-    return screening.predicted_include_count >= 5
+    return screening.predicted_include_count >= FULL_TEXT_SCREENING_THRESOLD
 
 
 def filter_by_screening(
