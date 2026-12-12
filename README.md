@@ -1,8 +1,5 @@
 <a href="https://airisk.mit.edu/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/airi-horizontal-on-dark.svg">
-    <img alt="MIT AI Risk Initiative" src=".github/assets/airi-horizontal-on-light.svg" width="240">
-  </picture>
+  <img alt="MIT AI Risk Initiative" src=".github/assets/airi-horizontal-on-red.svg" width="240">
 </a>
 
 # AIRI pipelines
