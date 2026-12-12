@@ -3,6 +3,8 @@ from collections.abc import Sequence
 import pymupdf
 
 from risk_repository.extract import (
+    AdditionalInfo,
+    ExtractedRisk,
     ExtractionResult,
     _shrink_large_pdf,
     extract_risks,
@@ -27,6 +29,28 @@ def _pdf_with_sharp_image() -> bytes:
         return document.tobytes()
 
 
+def _risk_with_info(*, text: str, quote: str) -> ExtractedRisk:
+    return ExtractedRisk(
+        name="Slurs",
+        definition="",
+        additional_info=[AdditionalInfo(text=text, page=2, quote=quote)],
+        parent=None,
+        page=1,
+        quote="",
+        axis_links=[],
+    )
+
+
+async def _extract_one_risk(risk: ExtractedRisk) -> ExtractedRisk:
+    def answer(_messages: Sequence[Message]) -> ExtractionResult:
+        return ExtractionResult(risks=[risk], dimensions=[])
+
+    document = PdfFile(filename="paper.pdf", content=b"%PDF-1.7")
+    extraction = await extract_risks(StubLLMClient(answer), document)
+    [extracted_risk] = extraction.risks
+    return extracted_risk
+
+
 class TestExtractRisks:
     async def test_attaches_the_document_to_the_request(self) -> None:
         client = StubLLMClient(_no_risks)
@@ -36,6 +60,25 @@ class TestExtractRisks:
 
         [[message]] = client.messages
         assert message.files == (document,)
+
+    async def test_drops_a_summary_that_repeats_its_quote(self) -> None:
+        risk = _risk_with_info(
+            text="They  produce\nSlurs.", quote="they produce slurs."
+        )
+
+        extracted_risk = await _extract_one_risk(risk)
+
+        [info] = extracted_risk.additional_info
+        assert info.text == ""
+        assert info.quote == "they produce slurs."
+
+    async def test_keeps_a_summary_that_adds_to_its_quote(self) -> None:
+        risk = _risk_with_info(text="Slurs in chat", quote="they produce slurs.")
+
+        extracted_risk = await _extract_one_risk(risk)
+
+        [info] = extracted_risk.additional_info
+        assert info.text == "Slurs in chat"
 
 
 class TestShrinkLargePdf:
