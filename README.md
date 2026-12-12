@@ -74,7 +74,7 @@ git config core.hooksPath hooks/
 
 To simplify collaboration, committing and pushing to main are not allowed.
 Instead, developers must work on branches and merge their changes into the main
-branch using pull request.
+branch using pull requests.
 
 If you are new to branches and pull requests,
 [here is a good tutorial](https://github.blog/developer-skills/github/beginners-guide-to-github-creating-a-pull-request/).
@@ -125,7 +125,7 @@ Here are general guidelines for new projects.
 #### Web apps
 
 - TypeScript in strict mode
-- `npm` for package managemnt and scripts
+- `npm` for package management and scripts
 - `biome` for formatting and linting
 - `vitest` for tests
 - [Cloudflare for hosting](https://docs.google.com/document/d/1jGKhionTICH3eD3pEIe0X0_nZ2X9W6k4IpTNg5d4Xlg)
