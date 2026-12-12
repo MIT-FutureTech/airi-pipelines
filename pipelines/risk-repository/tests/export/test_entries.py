@@ -56,14 +56,12 @@ DEEP = ExportDocument(
     quick_ref="Nakamura2026",
     paper_id=80,
     title="Deep Taxonomy of Frontier Model Risks",
-    live=True,
 )
 TWO_LEVEL = ExportDocument(
     record_id="recTwoLevel",
     quick_ref="Okonkwo2026",
     paper_id=81,
     title="A Two-Level Survey of Deployment Risks",
-    live=True,
 )
 
 
