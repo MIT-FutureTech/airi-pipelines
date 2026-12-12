@@ -8,6 +8,9 @@ import pymupdf4llm  # pyright: ignore[reportMissingTypeStubs]
 PdfInput = Path | pymupdf.Document
 
 
+type _RawPyMuPDFBlock = tuple[float, float, float, float, str, int, int]
+
+
 class _PyMuPDFBlock(NamedTuple):
     x0: float
     y0: float
@@ -30,7 +33,7 @@ def extract_paragraphs(
         for page_number in pages:
             page = document[page_number]
             raw_blocks = cast(
-                list[tuple[float, float, float, float, str, int, int]],
+                list[_RawPyMuPDFBlock],
                 page.get_text_blocks(sort=True),  # pyright: ignore[reportUnknownMemberType]
             )
             for raw_block in raw_blocks:
