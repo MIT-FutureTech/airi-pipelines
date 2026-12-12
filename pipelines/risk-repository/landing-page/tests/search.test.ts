@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import type { PageData, PageEntry } from "../src/data";
+import { buildRisks, filterRisks, NO_FILTERS, toWords } from "../src/search";
+
+function entry(fields: Partial<PageEntry> & { id: string }): PageEntry {
+  return {
+    parent_id: null,
+    document_id: 1,
+    name: "A risk",
+    description: null,
+    is_risk: true,
+    entity: null,
+    intent: null,
+    timing: null,
+    domain_code: null,
+    subdomain_code: null,
+    ...fields,
+  };
+}
+
+const DATA: PageData = {
+  documents: [{ id: 1, ref: "Doe2025", title: "A Survey of Harms" }],
+  entries: [
+    entry({ id: "01.01.00", name: "Misuse", is_risk: false }),
+    entry({
+      id: "01.01.01",
+      parent_id: "01.01.00",
+      name: "Unintentional harm",
+      description: "Accidents during deployment.",
+      intent: "Unintentional",
+      domain_code: "7",
+      subdomain_code: "7.3",
+    }),
+    entry({
+      id: "01.01.02",
+      parent_id: "01.01.00",
+      name: "Intentional harm",
+      description: "Attacks by bad actors.",
+      intent: "Intentional",
+      domain_code: "4",
+      subdomain_code: "4.2",
+    }),
+  ],
+  causal_taxonomy: [],
+  domain_taxonomy: [],
+};
+
+const RISKS = buildRisks(DATA);
+
+function ids(filters: Partial<typeof NO_FILTERS>): string[] {
+  return filterRisks(RISKS, { ...NO_FILTERS, ...filters }).map(
+    (risk) => risk.entry.id,
+  );
+}
+
+describe("buildRisks", () => {
+  it("keeps only risks, with the groups above them", () => {
+    expect(
+      RISKS.map((risk) => [risk.entry.id, risk.groups.map((g) => g.name)]),
+    ).toEqual([
+      ["01.01.01", ["Misuse"]],
+      ["01.01.02", ["Misuse"]],
+    ]);
+  });
+
+  it("rejects a risk whose parent is missing", () => {
+    const orphan = entry({ id: "01.02.01", parent_id: "01.02.00" });
+    expect(() =>
+      buildRisks({ ...DATA, entries: [...DATA.entries, orphan] }),
+    ).toThrow("unknown parent");
+  });
+});
+
+describe("toWords", () => {
+  it("splits on punctuation and drops case and accents", () => {
+    expect(toWords("Pre-deployment, Café AI")).toEqual([
+      "pre",
+      "deployment",
+      "cafe",
+      "ai",
+    ]);
+  });
+});
+
+describe("filterRisks", () => {
+  it("keeps everything without filters", () => {
+    expect(ids({})).toEqual(["01.01.01", "01.01.02"]);
+  });
+
+  it("matches words from their start", () => {
+    expect(ids({ query: "intentional" })).toEqual(["01.01.02"]);
+    expect(ids({ query: "attack" })).toEqual(["01.01.02"]);
+  });
+
+  it("needs every word of the query", () => {
+    expect(ids({ query: "harm accidents" })).toEqual(["01.01.01"]);
+  });
+
+  it("searches the groups above a risk and its paper", () => {
+    expect(ids({ query: "misuse" })).toEqual(["01.01.01", "01.01.02"]);
+    expect(ids({ query: "doe2025" })).toEqual(["01.01.01", "01.01.02"]);
+  });
+
+  it("filters by causal value", () => {
+    expect(ids({ intent: "Unintentional" })).toEqual(["01.01.01"]);
+  });
+
+  it("filters by domain or subdomain", () => {
+    expect(ids({ domain: "4" })).toEqual(["01.01.02"]);
+    expect(ids({ domain: "7.3" })).toEqual(["01.01.01"]);
+    expect(ids({ domain: "7.1" })).toEqual([]);
+  });
+});

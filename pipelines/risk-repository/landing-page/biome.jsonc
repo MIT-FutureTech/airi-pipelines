@@ -11,12 +11,16 @@
   "linter": {
     "rules": {
       "style": {
-        // The data file uses snake_case keys, which the types mirror.
+        // The data file uses snake_case keys, which the code mirrors.
         "useNamingConvention": {
           "level": "error",
           "options": {
             "strictCase": false,
             "conventions": [
+              {
+                "selector": { "kind": "objectLiteralProperty" },
+                "formats": ["camelCase", "PascalCase", "snake_case"]
+              },
               {
                 "selector": { "kind": "typeProperty" },
                 "formats": ["camelCase", "PascalCase", "snake_case"]
