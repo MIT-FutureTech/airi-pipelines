@@ -20,9 +20,10 @@ multiple pipelines.
 
 ### [Risk Repository Pipeline](/pipelines/risk-repository/README.md)
 
-This pipeline collects risks from AI and classifies them according to a
-taxonomy. It also includes functionality for evaluating the pipeline against
-ground-truth, as well as web apps for reviewing the pipeline's output.
+This pipeline screens academic papers, extracts the AI risks they describe and
+classifies those risks according to the Repository's taxonomies. It also
+includes functionality for evaluating the pipeline against ground-truth, as well
+as web apps for reviewing the pipeline's output.
 
 ### [Organization Mitigations Pipeline](/pipelines/org-mitigations/README.md)
 
