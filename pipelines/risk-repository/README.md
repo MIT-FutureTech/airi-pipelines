@@ -1,6 +1,7 @@
 # Risk Repository
 
-This is the LLM pipeline for the [AI Risk Repository](https://airisk.mit.edu/).
+This is the LLM pipeline for the
+[AI Risk Repository](https://airisk.mit.edu/risks).
 It screens academic papers for relevance, extracts individual AI risk
 descriptions, and classifies those risks.
 
