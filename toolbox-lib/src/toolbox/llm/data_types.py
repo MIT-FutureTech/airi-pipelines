@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ToolboxLLMError(Exception):
@@ -15,9 +15,17 @@ class ToolboxLLMInvalidResponseError(ToolboxLLMError):
 ReasoningEffort = Literal["none", "minimal", "low", "medium", "high", "xhigh"]
 
 
+class PdfFile(BaseModel, frozen=True):
+    model_config = ConfigDict(ser_json_bytes="base64", val_json_bytes="base64")
+
+    filename: str
+    content: bytes = Field(repr=False)
+
+
 class Message(BaseModel, frozen=True):
     role: Literal["user", "assistant", "system"]
     content: str
+    files: tuple[PdfFile, ...] = ()
 
 
 class TokenUsage(BaseModel, frozen=True):

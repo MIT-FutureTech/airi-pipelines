@@ -42,6 +42,28 @@ def extract_paragraphs(
     return paragraphs
 
 
+def downsample_images(
+    pdf: bytes,
+    *,
+    target_dpi: int,
+    jpeg_quality: int,
+) -> bytes:
+    """Recompress a PDF's images as JPEGs, downsampling those sharper than target_dpi.
+
+    PyMuPDF downsamples by whole-number factors, so an image can end up as much as
+    twice as sharp as target_dpi. The text is unchanged.
+    """
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        document.rewrite_images(
+            dpi_threshold=target_dpi + 1,
+            dpi_target=target_dpi,
+            quality=jpeg_quality,
+        )
+        # See here for an explanation of these parameters:
+        # https://pymupdf.readthedocs.io/en/latest/classes/document/saving.html#Document.save
+        return document.tobytes(garbage=4, deflate=True, clean=True)
+
+
 def convert_to_markdown(
     pdf: PdfInput,
     pages: Iterable[int] | None = None,

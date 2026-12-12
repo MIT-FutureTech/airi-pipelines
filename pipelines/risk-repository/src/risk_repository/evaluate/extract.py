@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 from risk_repository.evaluate.ground_truth import CategoryLevel
 from risk_repository.evaluate.match import DocumentMatchResult
-from risk_repository.extract import ExtractedRisk
+from risk_repository.extract import resolve_parents
 
 
 class NodeTally(BaseModel):
@@ -99,8 +99,9 @@ def evaluate_extraction(
             gt_side.record(risk.level, degree)
 
         pipeline_side = SideTally()
-        for risk, degree in zip(doc.pipeline_risks, pipeline_degrees, strict=True):
-            pipeline_side.record(_pipeline_level(risk), degree)
+        parents = resolve_parents(doc.pipeline_risks)
+        for parent, degree in zip(parents, pipeline_degrees, strict=True):
+            pipeline_side.record(_pipeline_level(parent), degree)
 
         per_document.append(
             DocumentExtractionMetrics(
@@ -124,12 +125,8 @@ def evaluate_extraction(
     )
 
 
-def _pipeline_level(risk: ExtractedRisk) -> CategoryLevel:
-    return (
-        CategoryLevel.SUBCATEGORY
-        if risk.subcategory.strip()
-        else CategoryLevel.CATEGORY
-    )
+def _pipeline_level(parent: int | None) -> CategoryLevel:
+    return CategoryLevel.CATEGORY if parent is None else CategoryLevel.SUBCATEGORY
 
 
 def _degrees(node_count: int, indices: Iterable[int]) -> list[int]:

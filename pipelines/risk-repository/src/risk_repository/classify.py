@@ -4,7 +4,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
-from risk_repository.extract import ExtractedRisk, ExtractionResult
+from risk_repository.extract import ExtractionResult, resolve_parents
 from risk_repository.records import DocumentRecord
 from risk_repository.results import (
     PipelineStage,
@@ -155,33 +155,6 @@ def _ancestors(node: RiskNode, by_id: dict[str, RiskNode]) -> tuple[RiskContent,
     return tuple(chain)
 
 
-def category_nodes(
-    content: RiskContent,
-    *,
-    risk_id: str,
-    category: str,
-) -> tuple[RiskNode, ...]:
-    if not category:
-        return (
-            RiskNode(node_id=risk_id, parent_id=None, content=content, included=True),
-        )
-    parent_id = f"{risk_id}/category"
-    return (
-        RiskNode(
-            node_id=parent_id,
-            parent_id=None,
-            content=RiskContent(
-                name=category,
-                description="",
-                supporting_quote="",
-                additional_evidence=(),
-            ),
-            included=True,
-        ),
-        RiskNode(node_id=risk_id, parent_id=parent_id, content=content, included=True),
-    )
-
-
 class ClassifiedRisk(BaseModel):
     risk_id: str
     causal: CausalClassification
@@ -330,22 +303,34 @@ async def classify_documents(
         )
 
 
-def extracted_risk_nodes(risk: ExtractedRisk, *, risk_id: str) -> tuple[RiskNode, ...]:
-    if risk.subcategory.strip():
-        name = risk.subcategory
-        category = risk.category
-    else:
-        name = risk.category
-        category = ""
-    return category_nodes(
-        RiskContent(
-            name=name,
-            description=risk.description,
-            supporting_quote=risk.supporting_quote,
-            additional_evidence=(),
-        ),
-        risk_id=risk_id,
-        category=category,
+def extracted_risk_id(readable_id: str, index: int) -> str:
+    return f"{readable_id}-{index:03}"
+
+
+def extracted_risk_nodes(
+    extraction: ExtractionResult, *, readable_id: str
+) -> tuple[RiskNode, ...]:
+    parents = resolve_parents(extraction.risks)
+    return tuple(
+        RiskNode(
+            node_id=extracted_risk_id(readable_id, index),
+            parent_id=None
+            if parent is None
+            else extracted_risk_id(readable_id, parent),
+            content=RiskContent(
+                name=risk.name,
+                description=risk.definition,
+                supporting_quote=risk.quote,
+                additional_evidence=tuple(
+                    Evidence(text=item.text, quote=item.quote)
+                    for item in risk.additional_info
+                ),
+            ),
+            included=True,
+        )
+        for index, (risk, parent) in enumerate(
+            zip(extraction.risks, parents, strict=True)
+        )
     )
 
 
@@ -367,18 +352,11 @@ def _documents_to_classify(
                 logger.warning("Skipping document: no extraction results")
                 continue
             extraction = load(extract_path, ExtractionResult)
-        yield DocumentRisks(
-            readable_id=record.readable_id,
-            risks=tuple(
-                codable_risks(
-                    node
-                    for i, risk in enumerate(extraction.risks)
-                    for node in extracted_risk_nodes(
-                        risk, risk_id=f"{record.readable_id}-{i:03}"
-                    )
-                )
-            ),
-        )
+            risks = codable_risks(
+                extracted_risk_nodes(extraction, readable_id=record.readable_id)
+            )
+            document = DocumentRisks(readable_id=record.readable_id, risks=tuple(risks))
+        yield document
 
 
 async def run_classification(
