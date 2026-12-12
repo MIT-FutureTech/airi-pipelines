@@ -4,6 +4,24 @@ This is the LLM pipeline for the [AI Risk Repository](https://airisk.mit.edu/).
 It screens academic papers for relevance, extracts individual AI risk
 descriptions, and classifies those risks.
 
+```mermaid
+flowchart TD
+    search([Scopus search for papers on AI risk])
+    abstract[Abstract screening]
+    full_text[Full-text screening]
+    extract[Extraction]
+    classify[Classification]
+    merge[Merge into production tables]
+    export[Export to a spreadsheet]
+
+    search --> abstract
+    abstract -->|human review| full_text
+    full_text -->|human review| extract
+    extract -->|human review| classify
+    classify -->|human review| merge
+    merge --> export
+```
+
 ## Running
 
 First, make sure you've done [the one-time setup instructions](/README.md#setup).
