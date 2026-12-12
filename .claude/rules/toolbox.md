@@ -3,9 +3,9 @@ paths:
   - "toolbox-lib/**"
 ---
 
-# Toolbox Guidelines
+# Toolbox guidelines
 
-## Private Members
+## Private members
 
 Default to private (`_`-prefixed) for members, methods, and free functions. If the public interface needs expanding, do so thoughtfully — simply removing the underscore is usually not the best design.
 

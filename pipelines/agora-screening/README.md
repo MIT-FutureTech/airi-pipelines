@@ -1,4 +1,4 @@
-# AGORA Screening
+# AGORA screening
 
 Pre-screens candidate policy documents for whether they fall within the scope of
 [AGORA](https://agora.eto.tech/), the CSET/ETO database of AI laws, regulations

@@ -1,4 +1,4 @@
-# Risk Repository Validator
+# Risk Repository validator
 
 This is a web app for humans to validate the Risk Repository pipeline. As of
 September 2026, it supports the abstract screening and risk classification

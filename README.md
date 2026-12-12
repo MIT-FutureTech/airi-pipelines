@@ -1,23 +1,47 @@
-# AIRI Pipelines
+<a href="https://airisk.mit.edu/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/airi-horizontal-on-dark.svg">
+    <img alt="MIT AI Risk Initiative" src=".github/assets/airi-horizontal-on-light.svg" width="240">
+  </picture>
+</a>
+
+# AIRI pipelines
+
+LLM pipelines for the AI Risk Repository and other projects of the
+[AI Risk Initiative](https://airisk.mit.edu/) (AIRI), part of
+[MIT FutureTech](https://futuretech.mit.edu/).
 
 ## Projects
 
-### [Toolbox Library](/toolbox-lib/README.md)
+### [Toolbox library](/toolbox-lib/README.md)
 
 Toolbox is a Python library containing functionality which is shared across
 multiple pipelines.
 
-### [Risk Repository Pipeline](/pipelines/risk-repository/README.md)
+### [Risk Repository pipeline](/pipelines/risk-repository/README.md)
 
-This pipeline collects risks from AI and classifies them according to a
-taxonomy. It also includes functionality for evaluating the pipeline against
-ground-truth, as well as web apps for reviewing the pipeline's output.
+This pipeline screens academic papers, extracts the AI risks they describe and
+classifies those risks according to the Repository's taxonomies. It also
+includes functionality for evaluating the pipeline against ground-truth, as well
+as web apps for reviewing the pipeline's output.
 
-## Developer Notes
+### [Organization mitigations pipeline](/pipelines/org-mitigations/README.md)
+
+This pipeline searches corporate documents for evidence of how companies
+mitigate risks from AI, then classifies each mitigation it finds. It also
+contains a web app for reviewing the results.
+
+### [AGORA screening pipeline](/pipelines/agora-screening/README.md)
+
+This pipeline scores candidate policy documents on whether they fall within the
+scope of [AGORA](https://agora.eto.tech/), a database of AI laws, regulations
+and standards.
+
+## Developer notes
 
 ### Setup
 
-#### Python Dependencies
+#### Python dependencies
 
 For Python dependencies, make sure you have
 [`uv` installed](https://docs.astral.sh/uv/getting-started/installation/). Then
@@ -27,7 +51,7 @@ run this command from the root of the repository:
 uv sync --all-packages
 ```
 
-#### `.env` File
+#### `.env` file
 
 Make a copy of the example file:
 
@@ -37,7 +61,7 @@ cp -n .env.example .env
 
 Then fill in the required environment variables in the new `.env` file.
 
-#### Git Hooks
+#### Git hooks
 
 Run this command once to configure git hooks to automatically run checks before
 committing and pushing changes.
@@ -50,14 +74,14 @@ git config core.hooksPath hooks/
 
 To simplify collaboration, committing and pushing to main are not allowed.
 Instead, developers must work on branches and merge their changes into the main
-branch using pull request.
+branch using pull requests.
 
 If you are new to branches and pull requests,
 [here is a good tutorial](https://github.blog/developer-skills/github/beginners-guide-to-github-creating-a-pull-request/).
 Your friendly neighborhood AI assistant will also happily walk you through the
 process.
 
-### Automated Checks
+### Automated checks
 
 There are several tools for helping to promote code correctness and consistency.
 The pre-commit hook runs some of these automatically during each commit.
@@ -101,7 +125,20 @@ Here are general guidelines for new projects.
 #### Web apps
 
 - TypeScript in strict mode
-- `npm` for package managemnt and scripts
+- `npm` for package management and scripts
 - `biome` for formatting and linting
 - `vitest` for tests
-- [Cloudflare for hosting](https://docs.google.com/document/d/1jGKhionTICH3eD3pEIe0X0_nZ2X9W6k4IpTNg5d4Xlg)
+- Cloudflare for hosting
+
+## Citation
+
+If you use this code, please cite it as:
+
+```bibtex
+@software{airi_pipelines,
+  author = {{MIT AI Risk Initiative}},
+  title = {AIRI Pipelines},
+  url = {https://github.com/MIT-FutureTech/airi-pipelines},
+  year = {2026}
+}
+```
