@@ -37,7 +37,11 @@ uv run --env-file=../../.env -m risk_repository --output-dir output/ \
 where `--airtable-source-table` is the name of the Airtable table containing
 the input papers. Use `--help` to list the available options.
 
-All files within the `output/` folder are ignored by git by default.
+The pipeline reads papers from an Airtable table, but its stages save their
+results as JSON files in the output folder. To run it on your own papers,
+replace the functions that fetch records in
+[`records.py`](src/risk_repository/records.py). The other commands, such as
+`evaluate`, `merge` and `export`, are specialized for our Airtable base.
 
 ## Stages
 
