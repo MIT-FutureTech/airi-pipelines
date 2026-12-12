@@ -1,0 +1,24 @@
+.rr {
+  --rr-red: #a32035;
+  --rr-ink: #1c1b1a;
+  --rr-muted: #5f5a56;
+  --rr-border: #e6e1dc;
+  --rr-surface: #ffffff;
+  --rr-canvas: #f6f2ee;
+
+  color: var(--rr-ink);
+  font-family: Figtree, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.rr *,
+.rr *::before,
+.rr *::after {
+  box-sizing: border-box;
+}
+
+.rr-status {
+  margin: 0;
+  font-weight: 500;
+}
