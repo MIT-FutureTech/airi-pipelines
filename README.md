@@ -129,3 +129,16 @@ Here are general guidelines for new projects.
 - `biome` for formatting and linting
 - `vitest` for tests
 - Cloudflare for hosting
+
+## Citation
+
+If you use this code, please cite it as:
+
+```bibtex
+@software{airi_pipelines,
+  author = {{MIT AI Risk Initiative}},
+  title = {AIRI Pipelines},
+  url = {https://github.com/MIT-FutureTech/airi-pipelines},
+  year = {2026}
+}
+```

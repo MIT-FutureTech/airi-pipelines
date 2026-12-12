@@ -90,6 +90,10 @@ included in the LLM's prompt as context.
 
 Prompts: [`classify.py`](src/risk_repository/classify.py)
 
+The classification prompts contain the AI Risk Repository's Causal and Domain
+Taxonomies. If you use them, please cite
+[the paper that introduced them](https://doi.org/10.1016/j.patter.2026.101517).
+
 ## Evaluation
 
 The evaluator compares the pipeline output against manually curated ground

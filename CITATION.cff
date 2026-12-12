@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: If you use this code, please cite it as below.
+title: AIRI Pipelines
+type: software
+authors:
+  - name: MIT AI Risk Initiative
+repository-code: https://github.com/MIT-FutureTech/airi-pipelines
+url: https://airisk.mit.edu/
+license: MIT
