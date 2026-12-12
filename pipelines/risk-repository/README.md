@@ -8,13 +8,15 @@ descriptions, and classifies those risks.
 
 First, make sure you've done [the one-time setup instructions](/README.md#setup).
 
-Then from the root folder of the repository, run
+Then from this folder, run
 
 ```bash
-uv run --env-file=.env -m risk_repository --output-dir output/
+uv run --env-file=../../.env -m risk_repository --output-dir output/ \
+  --airtable-source-table "<table name>"
 ```
 
-Use `--help` to list the available options.
+where `--airtable-source-table` is the name of the Airtable table containing
+the input papers. Use `--help` to list the available options.
 
 All files within the `output/` folder are ignored by git by default.
 
@@ -65,7 +67,9 @@ truth. It reports several metrics, including precision and recall.
 To evaluate pipeline results against ground truth:
 
 ```bash
-uv run --env-file=.env -m risk_repository.evaluate --results-dir output/
+uv run --env-file=../../.env -m risk_repository.evaluate --results-dir output/ \
+  --screening-ground-truth-table "<table name>" \
+  --extraction-ground-truth-table "<table name>"
 ```
 
 Use `--help` to list the available options.
@@ -80,7 +84,7 @@ approved a set of risks, the merge planner works out the rows those papers
 would add to the production `Documents` and `AI Risk Database` tables.
 
 ```bash
-uv run --env-file=.env -m risk_repository.merge --output-dir output/merge/
+uv run --env-file=../../.env -m risk_repository.merge --output-dir output/merge/
 ```
 
 It writes `documents.csv` and `risks.csv` with the planned rows, and
@@ -96,7 +100,7 @@ production risks into the new tree structure. The restructure planner works out
 the changes required.
 
 ```bash
-uv run --env-file=.env -m risk_repository.restructure \
+uv run --env-file=../../.env -m risk_repository.restructure \
   --output-dir output/restructure/ \
   --published-sheet /path/to/published.csv
 ```
@@ -110,7 +114,7 @@ The export command writes the published database as a CSV file, which can be
 converted to a Google spreadsheet.
 
 ```bash
-uv run --env-file=.env -m risk_repository.export --output output/risks.csv
+uv run --env-file=../../.env -m risk_repository.export --output output/risks.csv
 ```
 
 Use `--help` to list the available options.
