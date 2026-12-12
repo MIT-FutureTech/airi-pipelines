@@ -74,6 +74,13 @@ uv run --env-file=../../.env -m risk_repository.evaluate --results-dir output/ \
 
 Use `--help` to list the available options.
 
+## Human review
+
+Humans review the output of each stage of the pipeline. The
+[validator app](validator/README.md) is used for reviewing abstract screening
+and classification results. Once a paper has completed the review process, it
+proceeds to production.
+
 ## Publishing
 
 ### Merging into production
