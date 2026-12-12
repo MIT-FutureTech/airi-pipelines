@@ -111,3 +111,15 @@ Humans review the output of each stage of the pipeline. The
 [validator app](validator/README.md) is used for reviewing abstract screening
 and classification results. Once a paper has completed the review process, it
 proceeds to production.
+
+## December 2026 update
+
+For the December 2026 update of the AI Risk Repository, we ran each stage with
+these models, passed with `--model`:
+
+| Stage               | Model                           |
+| ------------------- | ------------------------------- |
+| Abstract screening  | `google/gemini-3-flash-preview` |
+| Full-text screening | `anthropic/claude-sonnet-5`     |
+| Extraction          | `google/gemini-3.5-flash`       |
+| Classification      | `google/gemini-3-flash-preview` |
