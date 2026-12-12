@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Sequence
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -206,7 +207,9 @@ def _format_gt_risk(index: int, risk: GroundTruthRisk) -> str:
         )
     else:
         additional_evidence = "(none)"
-    category, subcategory = _gt_category_names(risk)
+    category, subcategory = _category_names(
+        [*(group.name for group in risk.ancestors), risk.name]
+    )
     return _GT_RISK_TEMPLATE.format(
         id=_gt_id(index),
         level=risk.level.value,
@@ -217,13 +220,13 @@ def _format_gt_risk(index: int, risk: GroundTruthRisk) -> str:
     )
 
 
-def _gt_category_names(risk: GroundTruthRisk) -> tuple[str, str]:
-    """Fit a risk's place in the tree to the pipeline's two levels: its outermost
+def _category_names(path: Sequence[str]) -> tuple[str, str]:
+    """Fit a risk's path from the top of the tree to two levels: the outermost
     group, and the path from there down to the risk."""
-    if not risk.ancestors:
-        return risk.name, "(none)"
-    outermost, *between = risk.ancestors
-    return outermost.name, " > ".join([*(group.name for group in between), risk.name])
+    outermost, *rest = path
+    if not rest:
+        return outermost, "(none)"
+    return outermost, " > ".join(rest)
 
 
 def _format_evidence(item: EvidenceItem) -> str:
