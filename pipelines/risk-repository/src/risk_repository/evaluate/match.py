@@ -5,7 +5,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field
 
 from risk_repository.evaluate.ground_truth import GroundTruth, GroundTruthRisk
-from risk_repository.extract import ExtractedRisk, ExtractionResult
+from risk_repository.extract import ExtractedRisk, ExtractionResult, resolve_parents
 from risk_repository.merge.evidence import EvidenceItem
 from risk_repository.results import PipelineStage, load, result_path
 from toolbox.concurrency import ConcurrentMap
@@ -196,10 +196,6 @@ def _pipeline_id(index: int) -> str:
     return f"pl-{index:03}"
 
 
-def _pipeline_level_label(risk: ExtractedRisk) -> str:
-    return "subcategory" if risk.subcategory.strip() else "category"
-
-
 def _format_gt_risk(index: int, risk: GroundTruthRisk) -> str:
     if risk.additional_evidence:
         additional_evidence = "\n".join(
@@ -235,15 +231,34 @@ def _format_evidence(item: EvidenceItem) -> str:
     return f"- {item.text or item.quote}"
 
 
-def _format_pipeline_risk(index: int, risk: ExtractedRisk) -> str:
+def _format_pipeline_risk(
+    index: int,
+    risks: Sequence[ExtractedRisk],
+    parents: Sequence[int | None],
+) -> str:
+    risk = risks[index]
+    category, subcategory = _category_names(_pipeline_path(index, risks, parents))
     return _PIPELINE_RISK_TEMPLATE.format(
         id=_pipeline_id(index),
-        level=_pipeline_level_label(risk),
-        category=risk.category,
-        subcategory=risk.subcategory or "(none)",
-        quote=risk.supporting_quote,
-        description=risk.description,
+        level="category" if parents[index] is None else "subcategory",
+        category=category,
+        subcategory=subcategory,
+        quote=risk.quote,
+        description=risk.definition,
     )
+
+
+def _pipeline_path(
+    index: int,
+    risks: Sequence[ExtractedRisk],
+    parents: Sequence[int | None],
+) -> list[str]:
+    path = [risks[index].name]
+    parent = parents[index]
+    while parent is not None:
+        path.insert(0, risks[parent].name)
+        parent = parents[parent]
+    return path
 
 
 def _format_user_message(
@@ -251,8 +266,10 @@ def _format_user_message(
     pipeline_risks: list[ExtractedRisk],
 ) -> str:
     gt_formatted = "\n\n".join(_format_gt_risk(i, r) for i, r in enumerate(gt_risks))
+    parents = resolve_parents(pipeline_risks)
     pipeline_formatted = "\n\n".join(
-        _format_pipeline_risk(i, r) for i, r in enumerate(pipeline_risks)
+        _format_pipeline_risk(i, pipeline_risks, parents)
+        for i in range(len(pipeline_risks))
     )
     return _MATCHING_USER_PROMPT.format(
         gt_risks=gt_formatted, pipeline_risks=pipeline_formatted

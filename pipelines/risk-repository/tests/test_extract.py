@@ -14,7 +14,7 @@ from toolbox.llm.stub import StubLLMClient
 
 
 def _no_risks(_messages: Sequence[Message]) -> ExtractionResult:
-    return ExtractionResult(risks=[])
+    return ExtractionResult(risks=[], dimensions=[])
 
 
 def _pdf_with_sharp_image() -> bytes:
@@ -33,8 +33,8 @@ class TestExtractRisks:
 
         await extract_risks(client, document)
 
-        [[_system, user]] = client.messages
-        assert user.files == (document,)
+        [[message]] = client.messages
+        assert message.files == (document,)
 
 
 class TestShrinkLargePdf:

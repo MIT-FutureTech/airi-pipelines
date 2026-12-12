@@ -1,4 +1,7 @@
+import logging
 from pathlib import Path
+
+import pytest
 
 from risk_repository.classify import (
     CausalClassification,
@@ -106,9 +109,19 @@ def classified(risk_id: str) -> ClassifiedRisk:
     )
 
 
-EXTRACTED = ExtractedRisk(
-    supporting_quote="", description="", category="Toxicity", subcategory=""
-)
+def extracted(name: str, *, parent: str | None) -> ExtractedRisk:
+    return ExtractedRisk(
+        name=name,
+        definition="",
+        additional_info=[],
+        parent=parent,
+        page=1,
+        quote="",
+        axis_links=[],
+    )
+
+
+EXTRACTED = extracted("Toxicity", parent=None)
 
 
 class TestEvaluateClassification:
@@ -148,3 +161,29 @@ class TestEvaluateClassification:
         metrics = evaluate_classification([document], tmp_path)
 
         assert metrics.matched_risks == 1
+
+    def test_skips_matches_to_groups_of_extracted_risks(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        save(
+            result_path(tmp_path, PipelineStage.CLASSIFY, "Doe2025"),
+            ClassificationResult(risks=[classified("Doe2025-001")]),
+        )
+        document = DocumentMatchResult(
+            readable_id="Doe2025",
+            gt_risks=[SLURS],
+            pipeline_risks=[
+                extracted("Toxicity", parent=None),
+                extracted("Slurs", parent="Toxicity"),
+            ],
+            matches=[
+                MatchPair(gt_index=0, pipeline_index=0, reasoning=""),
+                MatchPair(gt_index=0, pipeline_index=1, reasoning=""),
+            ],
+        )
+
+        with caplog.at_level(logging.WARNING):
+            metrics = evaluate_classification([document], tmp_path)
+
+        assert metrics.matched_risks == 1
+        assert not caplog.records
