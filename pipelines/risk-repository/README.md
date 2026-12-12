@@ -31,11 +31,14 @@ uv run --env-file=.env -m risk_repository.evaluate --results-dir output/
 
 Use `--help` to list the available options.
 
-## Merging into production
+## Publishing
 
-Once reviewers have approved a batch of papers' risks and classified them, the
-merge planner works out the rows those papers would add to the production
-`Documents` and `AI Risk Database` tables.
+### Merging into production
+
+The pipeline is designed to write to staging tables so that the results can be
+reviewed before they go into the production dataset. Once reviewers have
+approved a set of risks, the merge planner works out the rows those papers
+would add to the production `Documents` and `AI Risk Database` tables.
 
 ```bash
 uv run --env-file=.env -m risk_repository.merge --output-dir output/merge/
@@ -46,33 +49,29 @@ It writes `documents.csv` and `risks.csv` with the planned rows, and
 blocking problem, such as a risk nobody has classified yet, is not ready to copy.
 Use `--help` to list the available options.
 
-Production's existing risks also need restructuring into the same tree, with a
-parent link, a name, and a page for each evidence item. The restructure planner
-works out those fields. It compares evidence with a CSV download of the published
-database's data tab, which has a page per item:
+### Restructing
+
+For the 2026 updates, we chose to restructure the risks to allow for trees of
+any depth, rather than a fixed two-tier hierarchy. This required migrating the
+production risks into the new tree structure. The restructure planner works out
+the changes required.
 
 ```bash
-uv run --env-file=.env -m risk_repository.restructure --output-dir output/restructure/ \
+uv run --env-file=.env -m risk_repository.restructure \
+  --output-dir output/restructure/ \
   --published-sheet /path/to/published.csv
 ```
 
 It writes `rows.csv`, `problems.csv`, and `evidence_differences.csv`, which
 lists the risks whose evidence differs between Airtable and the published copy.
 
-Both commands only read from Airtable unless given `--apply-to-base` with the
-ID of the base they read from. Then they also write their plan, provided no
-paper is blocked. The merge command's `--ready-only` writes the ready papers
-and skips the blocked ones instead. Rehearse on a copy of the base first. Restructure the
-existing risks before merging new ones, so the table has one shape throughout.
+### Exporting to CSV
 
-## Publishing the database
-
-The export command writes the published database in its v5 shape, as a CSV
-file to import into the Sheet's `v5` tab. It reads production in its tree
-shape, so run it after the restructure.
+The export command writes the published database as a CSV file, which can be
+converted to a Google spreadsheet.
 
 ```bash
-uv run --env-file=.env -m risk_repository.export --output output/risks-v5.csv
+uv run --env-file=.env -m risk_repository.export --output output/risks.csv
 ```
 
 Use `--help` to list the available options.
