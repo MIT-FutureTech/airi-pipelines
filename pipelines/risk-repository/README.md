@@ -61,21 +61,29 @@ which checks them against the inclusion criteria and decides to include the
 paper, exclude it, or mark it uncertain. Papers without an abstract are left
 out. Included and uncertain papers go on to full-text screening.
 
+Prompts: [`screen.py`](src/risk_repository/screen.py)
+
 ### Full-text screening
 
 The `screen_full_text` stage converts each paper's PDF to text and sends it to
 the LLM with the inclusion criteria. The LLM scores the paper by relevance,
 which makes it easier for humans to review the borderline cases.
 
+Prompts: [`screen.py`](src/risk_repository/screen.py)
+
 ### Extraction
 
 The extract stage sends each paper to the LLM as a PDF. The LLM returns the
 paper's taxonomy as a tree of risks, along with supporting quotes.
 
+Prompts: [`extract.py`](src/risk_repository/extract.py)
+
 ### Classification
 
 The classify stage classifies only the leaves of each tree. The ancestors are
 included in the LLM's prompt as context.
+
+Prompts: [`classify.py`](src/risk_repository/classify.py)
 
 ## Evaluation
 
