@@ -15,6 +15,7 @@ from risk_repository.classify import (
     RiskNode,
     Subdomain,
     Timing,
+    extracted_risk_id,
 )
 from risk_repository.evaluate.ground_truth import GroundTruthContent, GroundTruthRisk
 from risk_repository.evaluate.match import DocumentMatchResult
@@ -138,21 +139,16 @@ def evaluate_classification(
         if not classification_path.exists():
             continue
         classification = load(classification_path, ClassificationResult)
+        classified_by_id = {risk.risk_id: risk for risk in classification.risks}
 
         for match in doc.matches:
             if not doc.gt_risks[match.gt_index].is_risk:
                 continue
-            if match.pipeline_index >= len(classification.risks):
-                logger.warning(
-                    f"{doc.readable_id}: pipeline index {match.pipeline_index} out of range for classification results"
-                )
+            risk_id = extracted_risk_id(doc.readable_id, match.pipeline_index)
+            if risk_id not in classified_by_id:
+                logger.warning(f"{doc.readable_id}: no classification for {risk_id}")
                 continue
-            pairs.append(
-                (
-                    doc.gt_risks[match.gt_index],
-                    classification.risks[match.pipeline_index],
-                )
-            )
+            pairs.append((doc.gt_risks[match.gt_index], classified_by_id[risk_id]))
 
     return ClassificationMetrics(
         matched_risks=len(pairs),
