@@ -128,4 +128,4 @@ Here are general guidelines for new projects.
 - `npm` for package management and scripts
 - `biome` for formatting and linting
 - `vitest` for tests
-- [Cloudflare for hosting](https://docs.google.com/document/d/1jGKhionTICH3eD3pEIe0X0_nZ2X9W6k4IpTNg5d4Xlg)
+- Cloudflare for hosting
