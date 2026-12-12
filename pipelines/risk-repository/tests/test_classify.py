@@ -6,18 +6,7 @@ from risk_repository.classify import (
 )
 from risk_repository.extract import AdditionalInfo, ExtractedRisk, ExtractionResult
 
-
-def extracted(name: str, *, parent: str | None) -> ExtractedRisk:
-    return ExtractedRisk(
-        name=name,
-        definition=f"Definition of {name}",
-        additional_info=[AdditionalInfo(text="", page=2, quote=f"More on {name}")],
-        parent=parent,
-        page=1,
-        quote=f"Quote about {name}",
-        axis_links=[],
-    )
-
+from .helpers import extracted
 
 EXTRACTION = ExtractionResult(
     risks=[
@@ -40,13 +29,24 @@ class TestExtractedRiskNodes:
         ]
 
     def test_carries_the_risk_content(self) -> None:
-        nodes = extracted_risk_nodes(EXTRACTION, readable_id="Doe2025")
-
-        assert nodes[1].content == RiskContent(
+        risk = ExtractedRisk(
             name="Slurs",
-            description="Definition of Slurs",
-            supporting_quote="Quote about Slurs",
-            additional_evidence=(Evidence(text="", quote="More on Slurs"),),
+            definition="Models produce slurs.",
+            additional_info=[AdditionalInfo(text="", page=2, quote="Slurs appeared.")],
+            parent=None,
+            page=1,
+            quote="They produce slurs.",
+            axis_links=[],
+        )
+        extraction = ExtractionResult(risks=[risk], dimensions=[])
+
+        [node] = extracted_risk_nodes(extraction, readable_id="Doe2025")
+
+        assert node.content == RiskContent(
+            name="Slurs",
+            description="Models produce slurs.",
+            supporting_quote="They produce slurs.",
+            additional_evidence=(Evidence(text="", quote="Slurs appeared."),),
         )
 
     def test_codes_only_leaves_with_their_groups_as_context(self) -> None:

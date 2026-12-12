@@ -1,7 +1,8 @@
 from risk_repository.evaluate.extract import evaluate_extraction
 from risk_repository.evaluate.ground_truth import GroundTruthRisk
 from risk_repository.evaluate.match import DocumentMatchResult
-from risk_repository.extract import ExtractedRisk
+
+from ..helpers import extracted
 
 TOXICITY = GroundTruthRisk(
     ev_id="01.01.00",
@@ -19,18 +20,6 @@ TOXICITY = GroundTruthRisk(
     timing=None,
     subdomain_code=None,
 )
-
-
-def extracted(name: str, *, parent: str | None) -> ExtractedRisk:
-    return ExtractedRisk(
-        name=name,
-        definition="",
-        additional_info=[],
-        parent=parent,
-        page=1,
-        quote="",
-        axis_links=[],
-    )
 
 
 class TestEvaluateExtraction:

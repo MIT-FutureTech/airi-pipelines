@@ -22,9 +22,10 @@ from risk_repository.evaluate.classify import (
 )
 from risk_repository.evaluate.ground_truth import GroundTruthContent, GroundTruthRisk
 from risk_repository.evaluate.match import DocumentMatchResult, MatchPair
-from risk_repository.extract import ExtractedRisk
 from risk_repository.merge.evidence import EvidenceItem
 from risk_repository.results import PipelineStage, result_path, save
+
+from ..helpers import extracted
 
 
 def group(ev_id: str, name: str) -> GroundTruthContent:
@@ -106,18 +107,6 @@ def classified(risk_id: str) -> ClassifiedRisk:
             timing=Timing.POST_DEPLOYMENT,
         ),
         domain=DomainClassification(reasoning="", subdomain=Subdomain.TOXIC_CONTENT),
-    )
-
-
-def extracted(name: str, *, parent: str | None) -> ExtractedRisk:
-    return ExtractedRisk(
-        name=name,
-        definition="",
-        additional_info=[],
-        parent=parent,
-        page=1,
-        quote="",
-        axis_links=[],
     )
 
 
