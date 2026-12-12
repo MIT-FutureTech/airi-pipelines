@@ -7,6 +7,10 @@
 
 # AIRI Pipelines
 
+LLM pipelines for the AI Risk Repository and other projects of the
+[AI Risk Initiative](https://airisk.mit.edu/) (AIRI), part of
+[MIT FutureTech](https://futuretech.mit.edu/).
+
 ## Projects
 
 ### [Toolbox Library](/toolbox-lib/README.md)
