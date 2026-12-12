@@ -21,10 +21,7 @@ class ExportSettings(
     cli_hide_none_type=True,
     cli_prog_name="export",
 ):
-    """Write the published database, in its v5 columns, as a CSV file.
-
-    Only documents marked Live are written, with their risks.
-    """
+    """Write the published database, in its v5 columns, as a CSV file."""
 
     output: Path = Field(
         default=...,
