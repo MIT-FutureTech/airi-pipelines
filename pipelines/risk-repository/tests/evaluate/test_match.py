@@ -1,17 +1,6 @@
 from risk_repository.evaluate.match import _category_names, _pipeline_path
-from risk_repository.extract import ExtractedRisk
 
-
-def extracted(name: str, *, parent: str | None) -> ExtractedRisk:
-    return ExtractedRisk(
-        name=name,
-        definition="",
-        additional_info=[],
-        parent=parent,
-        page=1,
-        quote="",
-        axis_links=[],
-    )
+from ..helpers import extracted
 
 
 class TestCategoryNames:

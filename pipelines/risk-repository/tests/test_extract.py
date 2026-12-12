@@ -3,7 +3,6 @@ from collections.abc import Sequence
 import pymupdf
 
 from risk_repository.extract import (
-    ExtractedRisk,
     ExtractionResult,
     _shrink_large_pdf,
     extract_risks,
@@ -11,6 +10,8 @@ from risk_repository.extract import (
 )
 from toolbox.llm import Message, PdfFile
 from toolbox.llm.stub import StubLLMClient
+
+from .helpers import extracted
 
 
 def _no_risks(_messages: Sequence[Message]) -> ExtractionResult:
@@ -49,18 +50,6 @@ class TestShrinkLargePdf:
         shrunk = _shrink_large_pdf(pdf, max_bytes=len(pdf) - 1)
 
         assert len(shrunk) < len(pdf)
-
-
-def extracted(name: str, *, parent: str | None) -> ExtractedRisk:
-    return ExtractedRisk(
-        name=name,
-        definition="",
-        additional_info=[],
-        parent=parent,
-        page=1,
-        quote="",
-        axis_links=[],
-    )
 
 
 class TestResolveParents:
