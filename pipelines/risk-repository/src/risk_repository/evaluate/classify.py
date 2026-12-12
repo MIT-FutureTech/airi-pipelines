@@ -15,9 +15,8 @@ from risk_repository.classify import (
     RiskNode,
     Subdomain,
     Timing,
-    category_nodes,
 )
-from risk_repository.evaluate.ground_truth import CategoryLevel, GroundTruthRisk
+from risk_repository.evaluate.ground_truth import GroundTruthContent, GroundTruthRisk
 from risk_repository.evaluate.match import DocumentMatchResult
 from risk_repository.results import PipelineStage, load, result_path
 
@@ -52,24 +51,29 @@ class ClassificationMetrics(BaseModel):
 
 
 def ground_truth_nodes(risk: GroundTruthRisk) -> tuple[RiskNode, ...]:
-    """Read a previous-iteration risk as a node chain, keyed by its Ev_ID."""
-    if risk.level is CategoryLevel.SUBCATEGORY and risk.subcategory:
-        name = risk.subcategory
-        category = risk.category
-    else:
-        name = risk.category
-        category = ""
-    return category_nodes(
-        RiskContent(
-            name=name,
-            description=risk.description,
-            supporting_quote=risk.quote or "",
-            additional_evidence=tuple(
-                Evidence(text=text, quote="") for text in risk.additional_evidence
-            ),
+    """Read a curated risk as a chain of nodes from its outermost group down, each
+    keyed by its Ev_ID."""
+    chain = (*risk.ancestors, risk)
+    return tuple(
+        RiskNode(
+            node_id=content.ev_id,
+            parent_id=chain[index - 1].ev_id if index else None,
+            content=_risk_content(content),
+            included=True,
+        )
+        for index, content in enumerate(chain)
+    )
+
+
+def _risk_content(content: GroundTruthContent) -> RiskContent:
+    return RiskContent(
+        name=content.name,
+        description=content.description,
+        supporting_quote=content.quote or "",
+        additional_evidence=tuple(
+            Evidence(text=item.text, quote=item.quote)
+            for item in content.additional_evidence
         ),
-        risk_id=risk.ev_id,
-        category=category,
     )
 
 
@@ -136,6 +140,8 @@ def evaluate_classification(
         classification = load(classification_path, ClassificationResult)
 
         for match in doc.matches:
+            if not doc.gt_risks[match.gt_index].is_risk:
+                continue
             if match.pipeline_index >= len(classification.risks):
                 logger.warning(
                     f"{doc.readable_id}: pipeline index {match.pipeline_index} out of range for classification results"

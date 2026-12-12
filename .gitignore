@@ -26,6 +26,7 @@ dist/
 # Documents and data files
 *.pdf
 *.csv
+!/pipelines/*/tests/**/data/*.csv
 
 # Pipeline output
 /pipelines/*/output

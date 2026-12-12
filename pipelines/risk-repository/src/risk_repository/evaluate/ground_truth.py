@@ -1,14 +1,22 @@
 import logging
+from collections.abc import Iterable, Mapping
 from enum import StrEnum
 
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, field_validator
 
+from risk_repository.export.sources import TaxonomyRecords, fetch_taxonomy_records
+from risk_repository.merge.evidence import EvidenceItem
+from risk_repository.merge.settings import (
+    DEFAULT_CAUSAL_TAXONOMY_TABLE,
+    DEFAULT_DOMAIN_TAXONOMY_TABLE,
+)
 from risk_repository.screen import Decision
 from toolbox.airtable import AirtableClient, Table
 
 logger = logging.getLogger(__name__)
 
-_EVIDENCE_ADAPTER = TypeAdapter(list[str])
+_EVIDENCE_ADAPTER = TypeAdapter(list[EvidenceItem])
+_EV_ID_ADAPTER = TypeAdapter(str)
 
 
 class CategoryLevel(StrEnum):
@@ -16,41 +24,34 @@ class CategoryLevel(StrEnum):
     SUBCATEGORY = "subcategory"
 
 
-class _CausalFactor(BaseModel):
-    record_id: str
-    label: str = Field(validation_alias="Causal Factor")
-
-
-class _Subdomain(BaseModel):
-    record_id: str
-    code: str = Field(validation_alias="Risk Subdomain Code")
-
-
-class _UnresolvedRisk(BaseModel):
+class GroundTruthRecord(BaseModel):
     """Risk record with linked-record IDs not yet resolved to values."""
 
+    record_id: str
     ev_id: str = Field(validation_alias="Ev_ID")
+    parent_ids: list[str] = Field(default_factory=list, validation_alias="Parent")
     document_ids: list[str] = Field(validation_alias="Document_ID")
-    category: str = Field(validation_alias="Risk category")
-    subcategory: str | None = Field(None, validation_alias="Risk Subcategory")
+    name: str = Field(validation_alias="Name")
     description: str | None = Field(None, validation_alias="Description_Clean")
     quote: str | None = Field(None, validation_alias="Description")
-    category_level: str | None = Field(None, validation_alias="Category level")
     additional_evidence_raw: str | None = Field(
         None, validation_alias="Additional evidence"
     )
     page: int | None = Field(None, validation_alias="Description_page")
     entity_ids: list[str] = Field(
-        default_factory=list, validation_alias="CausalTax_Entity"
+        default_factory=list, validation_alias="CausalTax_Entity (Synced)"
     )
     intent_ids: list[str] = Field(
-        default_factory=list, validation_alias="CausalTax_Intent"
+        default_factory=list, validation_alias="CausalTax_Intent (Synced)"
     )
     timing_ids: list[str] = Field(
-        default_factory=list, validation_alias="CausalTax_Timing"
+        default_factory=list, validation_alias="CausalTax_Timing (Synced)"
+    )
+    domain_ids: list[str] = Field(
+        default_factory=list, validation_alias="Domain Category (Synced)"
     )
     subdomain_ids: list[str] = Field(
-        default_factory=list, validation_alias="Subdomain Category"
+        default_factory=list, validation_alias="Subdomain Category (Synced)"
     )
 
 
@@ -70,16 +71,28 @@ class GroundTruthDocument(BaseModel):
         return value
 
 
-class GroundTruthRisk(BaseModel):
+class GroundTruthContent(BaseModel):
+    """What one row of the table says about a risk or a group of risks."""
+
     ev_id: str
-    document_readable_id: str
-    category_level: CategoryLevel | None
-    category: str
-    subcategory: str | None
+    name: str
     description: str
     quote: str | None
-    additional_evidence: list[str]
+    additional_evidence: tuple[EvidenceItem, ...]
     page: int | None
+
+
+class GroundTruthRisk(GroundTruthContent):
+    """A row of the table, which may be a group of risks.
+
+    `ancestors` are the groups above it, outermost first. `is_risk` marks a leaf
+    with any taxonomy link, including one recording that it could not be classified.
+    """
+
+    document_readable_id: str
+    ancestors: tuple[GroundTruthContent, ...]
+    is_leaf: bool
+    is_risk: bool
     entity: str | None
     intent: str | None
     timing: str | None
@@ -87,9 +100,9 @@ class GroundTruthRisk(BaseModel):
 
     @property
     def level(self) -> CategoryLevel:
-        if self.category_level is not None:
-            return self.category_level
-        return CategoryLevel.SUBCATEGORY if self.subcategory else CategoryLevel.CATEGORY
+        """The pipeline extracts two levels, so a row below the top level counts as a
+        subcategory however deep it is."""
+        return CategoryLevel.SUBCATEGORY if self.ancestors else CategoryLevel.CATEGORY
 
 
 class GroundTruth(BaseModel):
@@ -109,18 +122,33 @@ async def fetch_ground_truth_risks(
     base_id: str,
     view: str | None,
 ) -> list[GroundTruthRisk]:
-    """Read curated risks, optionally narrowed to an Airtable view."""
+    """Read curated risks, optionally narrowed to an Airtable view.
+
+    The whole table is read regardless, since a row's groups and children may lie
+    outside the view.
+    """
     doc_id_to_readable_id = await _fetch_id_map(client, base_id)
-    causal_map = await _fetch_causal_map(client, base_id)
-    subdomain_map = await _fetch_subdomain_map(client, base_id)
-    return await _fetch_risks(
+    taxonomy = await fetch_taxonomy_records(
         client,
         base_id=base_id,
-        doc_id_to_readable_id=doc_id_to_readable_id,
-        causal_map=causal_map,
-        subdomain_map=subdomain_map,
-        view=view,
+        causal_table=DEFAULT_CAUSAL_TAXONOMY_TABLE,
+        domain_table=DEFAULT_DOMAIN_TAXONOMY_TABLE,
     )
+    table = Table(client, base_id=base_id, table_name="AI Risk Database")
+    records = [
+        GroundTruthRecord.model_validate({"record_id": record.id, **record.fields})
+        async for record in table.iterate()
+    ]
+    risks = build_ground_truth_risks(
+        records, doc_id_to_readable_id=doc_id_to_readable_id, taxonomy=taxonomy
+    )
+    if view is None:
+        return risks
+    in_view = {
+        _EV_ID_ADAPTER.validate_python(record.fields["Ev_ID"])
+        async for record in table.iterate(view=view, fields=["Ev_ID"])
+    }
+    return [risk for risk in risks if risk.ev_id in in_view]
 
 
 async def fetch_ground_truth(
@@ -231,33 +259,11 @@ async def fetch_screening_ground_truth(
     return ground_truth
 
 
-async def _fetch_causal_map(client: AirtableClient, base_id: str) -> dict[str, str]:
-    """Map Causal Taxonomy record IDs to their label (e.g. "Entity: Human")."""
-    table = Table(client, base_id=base_id, table_name="Causal Taxonomy")
-    result: dict[str, str] = {}
-    async for record in table.iterate(fields=["Causal Factor"]):
-        raw = _CausalFactor.model_validate({"record_id": record.id, **record.fields})
-        result[raw.record_id] = raw.label
-    return result
-
-
-async def _fetch_subdomain_map(client: AirtableClient, base_id: str) -> dict[str, str]:
-    """Map Domain Taxonomy (Subdomains) record IDs to their code (e.g. "3.1")."""
-    table = Table(client, base_id=base_id, table_name="Domain Taxonomy (Subdomains)")
-    result: dict[str, str] = {}
-    async for record in table.iterate(fields=["Risk Subdomain Code"]):
-        raw = _Subdomain.model_validate({"record_id": record.id, **record.fields})
-        result[raw.record_id] = raw.code
-    return result
-
-
-def _parse_causal_label(label: str) -> str | None:
-    """Parse "Entity: Human" -> "Human", "Not coded" -> None."""
-    if label == "Not coded":
+def _parse_causal_name(name: str) -> str | None:
+    name = name.strip()
+    if name == "Not coded":
         return None
-    if ": " in label:
-        return label.split(": ", 1)[1]
-    return label
+    return name
 
 
 def _parse_subdomain_code(code: str) -> str | None:
@@ -266,70 +272,101 @@ def _parse_subdomain_code(code: str) -> str | None:
     return code
 
 
-def _resolve_causal(ids: list[str], causal_map: dict[str, str]) -> str | None:
+def _resolve_causal(ids: list[str], taxonomy: TaxonomyRecords) -> str | None:
     if not ids:
         return None
-    return _parse_causal_label(causal_map[ids[0]])
+    return _parse_causal_name(taxonomy.causal[ids[0]].name)
 
 
-def _resolve_subdomain(ids: list[str], subdomain_map: dict[str, str]) -> str | None:
+def _resolve_subdomain(ids: list[str], taxonomy: TaxonomyRecords) -> str | None:
     if not ids:
         return None
-    return _parse_subdomain_code(subdomain_map[ids[0]])
+    return _parse_subdomain_code(taxonomy.domains[ids[0]].code)
 
 
-def _parse_category_level(value: str | None) -> CategoryLevel | None:
-    match value:
-        case "Risk Category":
-            return CategoryLevel.CATEGORY
-        case "Risk Sub-Category":
-            return CategoryLevel.SUBCATEGORY
-        case _:
-            return None
+def _parse_additional_evidence(value: str | None) -> tuple[EvidenceItem, ...]:
+    if not value or not value.strip():
+        return ()
+    return tuple(_EVIDENCE_ADAPTER.validate_json(value))
 
 
-def _parse_additional_evidence(value: str | None) -> list[str]:
-    if not value:
-        return []
-    try:
-        return _EVIDENCE_ADAPTER.validate_json(value)
-    except ValidationError:
-        logger.warning(f"Could not parse Additional evidence: {value[:80]!r}")
-        return [value]
-
-
-async def _fetch_risks(
-    client: AirtableClient,
+def build_ground_truth_risks(
+    records: Iterable[GroundTruthRecord],
     *,
-    base_id: str,
-    doc_id_to_readable_id: dict[str, str],
-    causal_map: dict[str, str],
-    subdomain_map: dict[str, str],
-    view: str | None,
+    doc_id_to_readable_id: Mapping[str, str],
+    taxonomy: TaxonomyRecords,
 ) -> list[GroundTruthRisk]:
-    table = Table(client, base_id=base_id, table_name="AI Risk Database")
-    risks: list[GroundTruthRisk] = []
-    async for record in table.iterate(view=view):
-        raw = _UnresolvedRisk.model_validate(record.fields)
-        readable_id = doc_id_to_readable_id[raw.document_ids[0]]
-        risks.append(
-            GroundTruthRisk(
-                ev_id=raw.ev_id,
-                document_readable_id=readable_id,
-                category_level=_parse_category_level(raw.category_level),
-                category=raw.category,
-                subcategory=raw.subcategory,
-                description=raw.description or "",
-                quote=raw.quote,
-                additional_evidence=_parse_additional_evidence(
-                    raw.additional_evidence_raw
-                ),
-                page=raw.page,
-                entity=_resolve_causal(raw.entity_ids, causal_map),
-                intent=_resolve_causal(raw.intent_ids, causal_map),
-                timing=_resolve_causal(raw.timing_ids, causal_map),
-                subdomain_code=_resolve_subdomain(raw.subdomain_ids, subdomain_map),
-            )
-        )
+    """Read every row of the table, each with the groups above it.
 
-    return risks
+    `records` must be the whole table, so that every row's parent is among them.
+    """
+    by_id = {record.record_id: record for record in records}
+    parent_ids = {record.record_id: _parent_id(record) for record in by_id.values()}
+    groups = set(parent_ids.values())
+    return [
+        GroundTruthRisk(
+            ev_id=raw.ev_id,
+            name=raw.name,
+            description=raw.description or "",
+            quote=raw.quote,
+            additional_evidence=_parse_additional_evidence(raw.additional_evidence_raw),
+            page=raw.page,
+            document_readable_id=doc_id_to_readable_id[raw.document_ids[0]],
+            ancestors=_ancestors(raw, by_id, parent_ids),
+            is_leaf=raw.record_id not in groups,
+            is_risk=raw.record_id not in groups and _has_links(raw),
+            entity=_resolve_causal(raw.entity_ids, taxonomy),
+            intent=_resolve_causal(raw.intent_ids, taxonomy),
+            timing=_resolve_causal(raw.timing_ids, taxonomy),
+            subdomain_code=_resolve_subdomain(raw.subdomain_ids, taxonomy),
+        )
+        for raw in by_id.values()
+    ]
+
+
+def _has_links(record: GroundTruthRecord) -> bool:
+    return any(
+        (
+            record.entity_ids,
+            record.intent_ids,
+            record.timing_ids,
+            record.domain_ids,
+            record.subdomain_ids,
+        )
+    )
+
+
+def _parent_id(record: GroundTruthRecord) -> str | None:
+    if len(record.parent_ids) > 1:
+        raise ValueError(f"{record.ev_id} has more than one parent")
+    return record.parent_ids[0] if record.parent_ids else None
+
+
+def _ancestors(
+    record: GroundTruthRecord,
+    by_id: Mapping[str, GroundTruthRecord],
+    parent_ids: Mapping[str, str | None],
+) -> tuple[GroundTruthContent, ...]:
+    chain: list[GroundTruthContent] = []
+    seen = {record.record_id}
+    parent_id = parent_ids[record.record_id]
+    while parent_id is not None:
+        if parent_id in seen:
+            raise ValueError(f"The groups above {record.ev_id} form a cycle")
+        seen.add(parent_id)
+        parent = by_id[parent_id]
+        chain.append(_content(parent))
+        parent_id = parent_ids[parent_id]
+    chain.reverse()
+    return tuple(chain)
+
+
+def _content(record: GroundTruthRecord) -> GroundTruthContent:
+    return GroundTruthContent(
+        ev_id=record.ev_id,
+        name=record.name,
+        description=record.description or "",
+        quote=record.quote,
+        additional_evidence=_parse_additional_evidence(record.additional_evidence_raw),
+        page=record.page,
+    )

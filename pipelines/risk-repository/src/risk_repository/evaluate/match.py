@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from risk_repository.evaluate.ground_truth import GroundTruth, GroundTruthRisk
 from risk_repository.extract import ExtractedRisk, ExtractionResult
+from risk_repository.merge.evidence import EvidenceItem
 from risk_repository.results import PipelineStage, load, result_path
 from toolbox.concurrency import ConcurrentMap
 from toolbox.llm import LLMClient, Message
@@ -194,29 +195,41 @@ def _pipeline_id(index: int) -> str:
     return f"pl-{index:03}"
 
 
-def _gt_level_label(risk: GroundTruthRisk) -> str:
-    if risk.category_level is not None:
-        return risk.category_level.value
-    return "subcategory" if risk.subcategory else "category"
-
-
 def _pipeline_level_label(risk: ExtractedRisk) -> str:
     return "subcategory" if risk.subcategory.strip() else "category"
 
 
 def _format_gt_risk(index: int, risk: GroundTruthRisk) -> str:
     if risk.additional_evidence:
-        additional_evidence = "\n".join(f"- {q}" for q in risk.additional_evidence)
+        additional_evidence = "\n".join(
+            _format_evidence(item) for item in risk.additional_evidence
+        )
     else:
         additional_evidence = "(none)"
+    category, subcategory = _gt_category_names(risk)
     return _GT_RISK_TEMPLATE.format(
         id=_gt_id(index),
-        level=_gt_level_label(risk),
-        category=risk.category,
-        subcategory=risk.subcategory or "(none)",
+        level=risk.level.value,
+        category=category,
+        subcategory=subcategory,
         description=risk.description,
         additional_evidence=additional_evidence,
     )
+
+
+def _gt_category_names(risk: GroundTruthRisk) -> tuple[str, str]:
+    """Fit a risk's place in the tree to the pipeline's two levels: its outermost
+    group, and the path from there down to the risk."""
+    if not risk.ancestors:
+        return risk.name, "(none)"
+    outermost, *between = risk.ancestors
+    return outermost.name, " > ".join([*(group.name for group in between), risk.name])
+
+
+def _format_evidence(item: EvidenceItem) -> str:
+    if item.text and item.quote:
+        return f"- {item.text}\n  Quote: {item.quote}"
+    return f"- {item.text or item.quote}"
 
 
 def _format_pipeline_risk(index: int, risk: ExtractedRisk) -> str:
