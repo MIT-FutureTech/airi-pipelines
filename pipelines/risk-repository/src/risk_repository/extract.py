@@ -114,7 +114,31 @@ async def extract_risks(
         logger.info("No LLM usage returned")
     else:
         logger.info(f"Usage: {result.usage.model_dump_json()}")
-    return result.value
+    return _drop_repeated_summaries(result.value)
+
+
+def _drop_repeated_summaries(extraction: ExtractionResult) -> ExtractionResult:
+    risks = [
+        risk.model_copy(
+            update={
+                "additional_info": [
+                    _drop_repeated_summary(info) for info in risk.additional_info
+                ]
+            }
+        )
+        for risk in extraction.risks
+    ]
+    return extraction.model_copy(update={"risks": risks})
+
+
+def _drop_repeated_summary(info: AdditionalInfo) -> AdditionalInfo:
+    if _comparable(info.text) == _comparable(info.quote):
+        return info.model_copy(update={"text": ""})
+    return info
+
+
+def _comparable(text: str) -> str:
+    return " ".join(text.split()).lower()
 
 
 _EXTRACTION_PROMPT = """
