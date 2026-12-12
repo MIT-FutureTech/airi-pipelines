@@ -18,6 +18,45 @@ Use `--help` to list the available options.
 
 All files within the `output/` folder are ignored by git by default.
 
+## Stages
+
+The pipeline has four stages:
+
+1. `screen_abstract`
+2. `screen_full_text`
+3. `extract`
+4. `classify`
+
+Each stage saves a JSON file per document in its own subfolder within the
+output folder. By default, it skips documents it has already processed, but
+you can change that with the `--force` flag.
+
+Use the `--stages` argument to run a subset of stages. This way, each stage
+can use its own settings.
+
+### Abstract screening
+
+The `screen_abstract` stage sends each paper's title and abstract to the LLM,
+which checks them against the inclusion criteria and decides to include the
+paper, exclude it, or mark it uncertain. Papers without an abstract are left
+out. Included and uncertain papers go on to full-text screening.
+
+### Full-text screening
+
+The `screen_full_text` stage converts each paper's PDF to text and sends it to
+the LLM with the inclusion criteria. The LLM scores the paper by relevance,
+which makes it easier for humans to review the borderline cases.
+
+### Extraction
+
+The extract stage sends each paper to the LLM as a PDF. The LLM returns the
+paper's taxonomy as a tree of risks, along with supporting quotes.
+
+### Classification
+
+The classify stage classifies only the leaves of each tree. The ancestors are
+included in the LLM's prompt as context.
+
 ## Evaluation
 
 The evaluator compares the pipeline output against manually curated ground
