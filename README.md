@@ -24,6 +24,18 @@ This pipeline collects risks from AI and classifies them according to a
 taxonomy. It also includes functionality for evaluating the pipeline against
 ground-truth, as well as web apps for reviewing the pipeline's output.
 
+### [Organization Mitigations Pipeline](/pipelines/org-mitigations/README.md)
+
+This pipeline searches corporate documents for evidence of how companies
+mitigate risks from AI, then classifies each mitigation it finds. It also
+contains a web app for reviewing the results.
+
+### [AGORA Screening Pipeline](/pipelines/agora-screening/README.md)
+
+This pipeline scores candidate policy documents on whether they fall within the
+scope of [AGORA](https://agora.eto.tech/), a database of AI laws, regulations
+and standards.
+
 ## Developer Notes
 
 ### Setup
