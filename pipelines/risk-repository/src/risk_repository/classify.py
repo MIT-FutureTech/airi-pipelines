@@ -155,33 +155,6 @@ def _ancestors(node: RiskNode, by_id: dict[str, RiskNode]) -> tuple[RiskContent,
     return tuple(chain)
 
 
-def category_nodes(
-    content: RiskContent,
-    *,
-    risk_id: str,
-    category: str,
-) -> tuple[RiskNode, ...]:
-    if not category:
-        return (
-            RiskNode(node_id=risk_id, parent_id=None, content=content, included=True),
-        )
-    parent_id = f"{risk_id}/category"
-    return (
-        RiskNode(
-            node_id=parent_id,
-            parent_id=None,
-            content=RiskContent(
-                name=category,
-                description="",
-                supporting_quote="",
-                additional_evidence=(),
-            ),
-            included=True,
-        ),
-        RiskNode(node_id=risk_id, parent_id=parent_id, content=content, included=True),
-    )
-
-
 class ClassifiedRisk(BaseModel):
     risk_id: str
     causal: CausalClassification
