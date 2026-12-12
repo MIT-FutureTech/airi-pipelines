@@ -1,3 +1,4 @@
+import base64
 import json
 import logging
 from collections.abc import Sequence
@@ -14,7 +15,10 @@ from openai import (
 )
 from openai.types.responses import (
     EasyInputMessageParam,
+    ResponseInputFileParam,
+    ResponseInputMessageContentListParam,
     ResponseInputParam,
+    ResponseInputTextParam,
     ResponseUsage,
 )
 from openai.types.shared_params import Reasoning
@@ -30,6 +34,7 @@ from tenacity import (
 from toolbox.llm.client import LLMClient
 from toolbox.llm.data_types import (
     Message,
+    PdfFile,
     ReasoningEffort,
     StructuredResult,
     TextResult,
@@ -186,12 +191,30 @@ def _to_api_messages(messages: Sequence[Message]) -> ResponseInputParam:
         EasyInputMessageParam(
             {
                 "role": m.role,
-                "content": m.content,
+                "content": _to_api_content(m),
                 "type": "message",
             },
         )
         for m in messages
     ]
+
+
+def _to_api_content(message: Message) -> str | ResponseInputMessageContentListParam:
+    if not message.files:
+        return message.content
+    return [
+        ResponseInputTextParam(type="input_text", text=message.content),
+        *(_to_api_file(file) for file in message.files),
+    ]
+
+
+def _to_api_file(file: PdfFile) -> ResponseInputFileParam:
+    data = base64.b64encode(file.content).decode("ascii")
+    return ResponseInputFileParam(
+        type="input_file",
+        filename=file.filename,
+        file_data=f"data:application/pdf;base64,{data}",
+    )
 
 
 def _to_api_reasoning(effort: ReasoningEffort | None) -> Reasoning | Omit:

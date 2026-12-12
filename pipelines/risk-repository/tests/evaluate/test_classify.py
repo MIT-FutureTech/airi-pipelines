@@ -1,4 +1,7 @@
+import logging
 from pathlib import Path
+
+import pytest
 
 from risk_repository.classify import (
     CausalClassification,
@@ -19,9 +22,10 @@ from risk_repository.evaluate.classify import (
 )
 from risk_repository.evaluate.ground_truth import GroundTruthContent, GroundTruthRisk
 from risk_repository.evaluate.match import DocumentMatchResult, MatchPair
-from risk_repository.extract import ExtractedRisk
 from risk_repository.merge.evidence import EvidenceItem
 from risk_repository.results import PipelineStage, result_path, save
+
+from ..helpers import extracted
 
 
 def group(ev_id: str, name: str) -> GroundTruthContent:
@@ -93,31 +97,34 @@ class TestGroundTruthNodes:
         assert [risk.risk_id for risk in coded] == ["01.01.01.01", "01.01.01.02"]
 
 
+def classified(risk_id: str) -> ClassifiedRisk:
+    return ClassifiedRisk(
+        risk_id=risk_id,
+        causal=CausalClassification(
+            reasoning="",
+            entity=Entity.AI,
+            intent=Intent.UNINTENTIONAL,
+            timing=Timing.POST_DEPLOYMENT,
+        ),
+        domain=DomainClassification(reasoning="", subdomain=Subdomain.TOXIC_CONTENT),
+    )
+
+
+EXTRACTED = extracted("Toxicity", parent=None)
+
+
 class TestEvaluateClassification:
     def test_scores_only_matches_to_risks(self, tmp_path: Path) -> None:
-        classified = ClassifiedRisk(
-            risk_id="pl-000",
-            causal=CausalClassification(
-                reasoning="",
-                entity=Entity.AI,
-                intent=Intent.UNINTENTIONAL,
-                timing=Timing.POST_DEPLOYMENT,
-            ),
-            domain=DomainClassification(
-                reasoning="", subdomain=Subdomain.TOXIC_CONTENT
-            ),
-        )
         save(
             result_path(tmp_path, PipelineStage.CLASSIFY, "Doe2025"),
-            ClassificationResult(risks=[classified, classified]),
-        )
-        extracted = ExtractedRisk(
-            supporting_quote="", description="", category="Toxicity", subcategory=""
+            ClassificationResult(
+                risks=[classified("Doe2025-000"), classified("Doe2025-001")]
+            ),
         )
         document = DocumentMatchResult(
             readable_id="Doe2025",
             gt_risks=[SLURS, risk("01.01.01.02", "Threats", is_risk=False)],
-            pipeline_risks=[extracted, extracted],
+            pipeline_risks=[EXTRACTED, EXTRACTED],
             matches=[
                 MatchPair(gt_index=0, pipeline_index=0, reasoning=""),
                 MatchPair(gt_index=1, pipeline_index=1, reasoning=""),
@@ -127,3 +134,45 @@ class TestEvaluateClassification:
         metrics = evaluate_classification([document], tmp_path)
 
         assert metrics.matched_risks == 1
+
+    def test_finds_each_classification_by_risk_id(self, tmp_path: Path) -> None:
+        save(
+            result_path(tmp_path, PipelineStage.CLASSIFY, "Doe2025"),
+            ClassificationResult(risks=[classified("Doe2025-001")]),
+        )
+        document = DocumentMatchResult(
+            readable_id="Doe2025",
+            gt_risks=[SLURS],
+            pipeline_risks=[EXTRACTED, EXTRACTED],
+            matches=[MatchPair(gt_index=0, pipeline_index=1, reasoning="")],
+        )
+
+        metrics = evaluate_classification([document], tmp_path)
+
+        assert metrics.matched_risks == 1
+
+    def test_skips_matches_to_groups_of_extracted_risks(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        save(
+            result_path(tmp_path, PipelineStage.CLASSIFY, "Doe2025"),
+            ClassificationResult(risks=[classified("Doe2025-001")]),
+        )
+        document = DocumentMatchResult(
+            readable_id="Doe2025",
+            gt_risks=[SLURS],
+            pipeline_risks=[
+                extracted("Toxicity", parent=None),
+                extracted("Slurs", parent="Toxicity"),
+            ],
+            matches=[
+                MatchPair(gt_index=0, pipeline_index=0, reasoning=""),
+                MatchPair(gt_index=0, pipeline_index=1, reasoning=""),
+            ],
+        )
+
+        with caplog.at_level(logging.WARNING):
+            metrics = evaluate_classification([document], tmp_path)
+
+        assert metrics.matched_risks == 1
+        assert not caplog.records

@@ -100,8 +100,7 @@ class GroundTruthRisk(GroundTruthContent):
 
     @property
     def level(self) -> CategoryLevel:
-        """The pipeline extracts two levels, so a row below the top level counts as a
-        subcategory however deep it is."""
+        """A row below the top level counts as a subcategory however deep it is."""
         return CategoryLevel.SUBCATEGORY if self.ancestors else CategoryLevel.CATEGORY
 
 

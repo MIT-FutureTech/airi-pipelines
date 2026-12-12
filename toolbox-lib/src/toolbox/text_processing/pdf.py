@@ -8,6 +8,9 @@ import pymupdf4llm  # pyright: ignore[reportMissingTypeStubs]
 PdfInput = Path | pymupdf.Document
 
 
+type _RawPyMuPDFBlock = tuple[float, float, float, float, str, int, int]
+
+
 class _PyMuPDFBlock(NamedTuple):
     x0: float
     y0: float
@@ -30,7 +33,7 @@ def extract_paragraphs(
         for page_number in pages:
             page = document[page_number]
             raw_blocks = cast(
-                list[tuple[float, float, float, float, str, int, int]],
+                list[_RawPyMuPDFBlock],
                 page.get_text_blocks(sort=True),  # pyright: ignore[reportUnknownMemberType]
             )
             for raw_block in raw_blocks:
@@ -40,6 +43,30 @@ def extract_paragraphs(
                     para = para.replace("\n", " ")
                 paragraphs.append(para)
     return paragraphs
+
+
+def downsample_images(
+    pdf: bytes,
+    *,
+    target_dpi: int,
+    jpeg_quality: int,
+) -> bytes:
+    """Recompress a PDF's images as JPEGs, downsampling those sharper than target_dpi.
+
+    PyMuPDF downsamples by whole-number factors, so an image can end up as much as
+    twice as sharp as target_dpi. The text is unchanged.
+    """
+    with pymupdf.open(stream=pdf, filetype="pdf") as document:
+        document.rewrite_images(  # pyright: ignore[reportUnknownMemberType]
+            dpi_threshold=target_dpi + 1,
+            dpi_target=target_dpi,
+            quality=jpeg_quality,
+        )
+        # See here for an explanation of these parameters:
+        # https://pymupdf.readthedocs.io/en/latest/classes/document/saving.html#Document.save
+        return document.tobytes(  # pyright: ignore[reportUnknownMemberType]
+            garbage=4, deflate=True, clean=True
+        )
 
 
 def convert_to_markdown(
