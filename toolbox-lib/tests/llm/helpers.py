@@ -1,8 +1,10 @@
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
-from typing import cast
+from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 
+import httpx
+from openai import AsyncOpenAI
 from openai.types.responses import (
     ParsedResponse,
     ParsedResponseOutputMessage,
@@ -119,4 +121,29 @@ async def make_mock_openai_client(
                 method = getattr(client, method_name)
                 retry = cast(Retrying, method.retry)
                 retry.wait = wait_none()
+            yield client
+
+
+@asynccontextmanager
+async def make_http_mock_openai_client(
+    response_bodies: Sequence[dict[str, Any]],
+) -> AsyncGenerator[OpenAIClient]:
+    """Serves each JSON body over HTTP, so the SDK parses it as it would a real response."""
+    remaining_bodies = iter(response_bodies)
+
+    def respond(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=next(remaining_bodies))
+
+    async with (
+        OpenAIClient(
+            api_key=FAKE_API_KEY,
+            model=FAKE_MODEL,
+            rate_limit_rps=10.0,
+        ) as client,
+        AsyncOpenAI(
+            api_key=FAKE_API_KEY,
+            http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond)),
+        ) as mocked_api,
+    ):
+        with patch.object(client, "_client", mocked_api):
             yield client

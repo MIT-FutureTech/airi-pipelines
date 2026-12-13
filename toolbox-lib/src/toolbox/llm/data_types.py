@@ -34,6 +34,7 @@ class Message(BaseModel, frozen=True):
 class TokenUsage(BaseModel, frozen=True):
     input_tokens: int
     output_tokens: int
+    cost_usd: float | None = None
 
 
 class TextResult(BaseModel, frozen=True):

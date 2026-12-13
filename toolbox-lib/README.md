@@ -12,7 +12,7 @@ If you want to run them, make sure your `.env` file is populated with the necess
 credentials. Then run
 
 ```bash
-uv run --env-file=.env pytest --markers network
+uv run --env-file=.env pytest -m network
 ```
 
 pytest's `--stepwise` flag is helpful when iterating since it skips previously passing
