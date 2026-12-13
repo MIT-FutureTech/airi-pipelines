@@ -2,7 +2,7 @@ from typing import Any, cast
 from unittest.mock import AsyncMock
 
 import pytest
-from httpx import Request, Response
+from httpx2 import Request, Response
 from openai import Omit, RateLimitError
 from pydantic import BaseModel, ValidationError
 
@@ -229,6 +229,15 @@ def _openrouter_response_body(text: str, *, cost_usd: float) -> dict[str, Any]:
 class TestCost:
     async def test_returns_the_cost_openrouter_reports(self) -> None:
         body = _openrouter_response_body("Hello!", cost_usd=0.0123)
+        async with make_http_mock_openai_client([body]) as client:
+            result = await client.generate([Message(role="user", content="Hi")])
+
+            assert result.usage is not None
+            assert result.usage.cost_usd == 0.0123
+
+    async def test_returns_the_cost_when_a_token_count_is_null(self) -> None:
+        body = _openrouter_response_body("Hello!", cost_usd=0.0123)
+        body["usage"]["input_tokens_details"]["cached_tokens"] = None
         async with make_http_mock_openai_client([body]) as client:
             result = await client.generate([Message(role="user", content="Hi")])
 

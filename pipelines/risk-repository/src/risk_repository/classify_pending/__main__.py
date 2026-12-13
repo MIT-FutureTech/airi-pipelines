@@ -20,7 +20,7 @@ async def main() -> None:
     configure_logging(
         level=logging.INFO,
         filepath=settings.log_path,
-        loggers_to_silence=["httpx", "openai"],
+        loggers_to_silence=["httpx", "httpx2", "openai"],
     )
 
     async with AirtableClient(timeout=settings.airtable_timeout) as airtable:

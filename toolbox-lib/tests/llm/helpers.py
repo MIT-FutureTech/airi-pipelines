@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 
-import httpx
+import httpx2
 from openai import AsyncOpenAI
 from openai.types.responses import (
     ParsedResponse,
@@ -54,7 +54,10 @@ def make_unstructured_response(
         tools=[],
         usage=ResponseUsage(
             input_tokens=input_tokens,
-            input_tokens_details=InputTokensDetails(cached_tokens=0),
+            input_tokens_details=InputTokensDetails(
+                cached_tokens=0,
+                cache_write_tokens=0,
+            ),
             output_tokens=output_tokens,
             output_tokens_details=OutputTokensDetails(reasoning_tokens=0),
             total_tokens=input_tokens + output_tokens,
@@ -94,7 +97,10 @@ def make_structured_response[T: BaseModel](
         tools=[],
         usage=ResponseUsage(
             input_tokens=input_tokens,
-            input_tokens_details=InputTokensDetails(cached_tokens=0),
+            input_tokens_details=InputTokensDetails(
+                cached_tokens=0,
+                cache_write_tokens=0,
+            ),
             output_tokens=output_tokens,
             output_tokens_details=OutputTokensDetails(reasoning_tokens=0),
             total_tokens=input_tokens + output_tokens,
@@ -131,8 +137,8 @@ async def make_http_mock_openai_client(
     """Serves each JSON body over HTTP, so the SDK parses it as it would a real response."""
     remaining_bodies = iter(response_bodies)
 
-    def respond(_request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=next(remaining_bodies))
+    def respond(_request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(200, json=next(remaining_bodies))
 
     async with (
         OpenAIClient(
@@ -142,7 +148,7 @@ async def make_http_mock_openai_client(
         ) as client,
         AsyncOpenAI(
             api_key=FAKE_API_KEY,
-            http_client=httpx.AsyncClient(transport=httpx.MockTransport(respond)),
+            http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(respond)),
         ) as mocked_api,
     ):
         with patch.object(client, "_client", mocked_api):

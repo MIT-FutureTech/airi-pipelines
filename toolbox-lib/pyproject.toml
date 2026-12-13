@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28",
-    "openai>=1.70",
+    "openai>=3.68",
     "pydantic>=2.12",
     "pymupdf>=2.2",
     "pymupdf4llm>=2.2",
