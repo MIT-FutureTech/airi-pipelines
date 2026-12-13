@@ -2,7 +2,7 @@ from typing import Any, cast
 from unittest.mock import AsyncMock
 
 import pytest
-from httpx import Request, Response
+from httpx2 import Request, Response
 from openai import Omit, RateLimitError
 from pydantic import BaseModel, ValidationError
 
