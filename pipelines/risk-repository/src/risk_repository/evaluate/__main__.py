@@ -18,7 +18,10 @@ from toolbox.log import configure_logging
 
 async def main() -> None:
     settings = EvaluationSettings()
-    configure_logging(level=logging.INFO, loggers_to_silence=["httpx", "openai"])
+    configure_logging(
+        level=logging.INFO,
+        loggers_to_silence=["httpx", "httpx2", "openai"],
+    )
 
     async with AirtableClient(timeout=settings.airtable_timeout) as airtable:
         screening_ground_truth = await fetch_screening_ground_truth(

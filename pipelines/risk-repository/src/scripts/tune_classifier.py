@@ -100,7 +100,10 @@ def _print_report(run: TuningRun) -> None:
 
 async def main() -> None:
     args = _parse_args()
-    configure_logging(level=logging.INFO, loggers_to_silence=["httpx", "openai"])
+    configure_logging(
+        level=logging.INFO,
+        loggers_to_silence=["httpx", "httpx2", "openai"],
+    )
 
     async with AirtableClient(timeout=DEFAULT_AIRTABLE_TIMEOUT) as airtable:
         gt_risks = [

@@ -18,7 +18,7 @@ async def main() -> None:
     configure_logging(
         level=logging.INFO,
         filepath=settings.log_path or settings.output_dir / "log.txt",
-        loggers_to_silence=["httpx", "openai"],
+        loggers_to_silence=["httpx", "httpx2", "openai"],
     )
     try:
         logger.info(f"Configuration: {settings.model_dump_json()}")
