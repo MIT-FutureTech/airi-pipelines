@@ -7,7 +7,7 @@ from toolbox.classification import LLMClassifier, format_categories
 from toolbox.llm.client import LLMClient
 from toolbox.llm.data_types import Message, StructuredResult, TokenUsage
 
-_FAKE_USAGE = TokenUsage(input_tokens=10, output_tokens=20, cost_usd=None)
+_FAKE_USAGE = TokenUsage(input_tokens=10, output_tokens=20)
 
 
 class _Sentiment(BaseModel, frozen=True):

@@ -8,7 +8,7 @@ from toolbox.llm.client import LLMClient
 from toolbox.llm.data_types import Message, StructuredResult, TextResult, TokenUsage
 
 STUB_MODEL = "stub/model"
-STUB_USAGE = TokenUsage(input_tokens=11, output_tokens=7, cost_usd=None)
+STUB_USAGE = TokenUsage(input_tokens=11, output_tokens=7)
 
 
 class StubLLMClient(LLMClient):
