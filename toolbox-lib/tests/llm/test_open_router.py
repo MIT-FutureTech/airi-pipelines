@@ -14,7 +14,7 @@ class TestGenerateNetwork:
     @pytest.fixture
     def client(self) -> OpenRouterClient:
         return OpenRouterClient(
-            model="openai/gpt-5-nano",
+            model="openai/gpt-6-luna",
             rate_limit_rps=1,
         )
 

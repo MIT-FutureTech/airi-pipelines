@@ -324,7 +324,7 @@ class Capital(BaseModel):
 class TestGenerateNetwork:
     @pytest.fixture
     def client(self) -> OpenAIClient:
-        return OpenAIClient(model="gpt-5-nano", rate_limit_rps=1)
+        return OpenAIClient(model="gpt-6-luna", rate_limit_rps=1)
 
     async def test_generate(self, client: OpenAIClient) -> None:
         async with client:
