@@ -29,7 +29,7 @@ Use asyncio.
 
 ## Test organization
 
-Mirror source layout: `src/mypackage/mymodule.py` maps to `tests/mypackage/test_mymodule.py`. Group related test cases into a test class.
+Mirror source layout: `src/mypackage/foo/bar.py` maps to `tests/foo/test_bar.py`. Group related test cases into a test class.
 
 ## Automated checks
 
