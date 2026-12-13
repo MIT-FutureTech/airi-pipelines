@@ -62,10 +62,6 @@ _GENERATION_RETRY_CONFIG = retry(
 )
 
 
-class _ResponseUsageWithCost(ResponseUsage):
-    cost: float | None = None
-
-
 class OpenAIClient(LLMClient):
     """LLM client using the OpenAI library.
 
@@ -230,9 +226,10 @@ def _to_api_reasoning(effort: ReasoningEffort | None) -> Reasoning | Omit:
 def _extract_usage(usage: ResponseUsage | None) -> TokenUsage | None:
     if usage is None:
         return None
-    usage_with_cost = _ResponseUsageWithCost.model_validate(usage.model_dump())
     return TokenUsage(
-        input_tokens=usage_with_cost.input_tokens,
-        output_tokens=usage_with_cost.output_tokens,
-        cost_usd=usage_with_cost.cost,
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        # OpenRouter's API adds a `cost` field. OpenAI's SDK keeps it as an
+        # undeclared extra field.
+        cost_usd=getattr(usage, "cost", None),
     )

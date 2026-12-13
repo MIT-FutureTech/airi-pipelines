@@ -235,6 +235,15 @@ class TestCost:
             assert result.usage is not None
             assert result.usage.cost_usd == 0.0123
 
+    async def test_returns_the_cost_when_a_token_count_is_null(self) -> None:
+        body = _openrouter_response_body("Hello!", cost_usd=0.0123)
+        body["usage"]["input_tokens_details"]["cached_tokens"] = None
+        async with make_http_mock_openai_client([body]) as client:
+            result = await client.generate([Message(role="user", content="Hi")])
+
+            assert result.usage is not None
+            assert result.usage.cost_usd == 0.0123
+
     async def test_returns_no_cost_when_the_provider_omits_it(self) -> None:
         body = make_unstructured_response("Hello!").model_dump(mode="json")
         async with make_http_mock_openai_client([body]) as client:
