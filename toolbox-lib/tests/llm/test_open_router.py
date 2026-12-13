@@ -26,6 +26,9 @@ class TestGenerateNetwork:
 
         assert "hello" in result.text.lower()
         assert result.model
+        assert result.usage is not None
+        assert result.usage.cost_usd is not None
+        assert result.usage.cost_usd > 0
 
     async def test_generate_structured(self, client: OpenRouterClient) -> None:
         async with client:
@@ -36,3 +39,6 @@ class TestGenerateNetwork:
 
         assert result.value.city.lower() == "paris"
         assert result.value.country.lower() == "france"
+        assert result.usage is not None
+        assert result.usage.cost_usd is not None
+        assert result.usage.cost_usd > 0

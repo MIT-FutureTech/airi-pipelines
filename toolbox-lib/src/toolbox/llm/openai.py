@@ -234,4 +234,5 @@ def _extract_usage(usage: ResponseUsage | None) -> TokenUsage | None:
     return TokenUsage(
         input_tokens=usage_with_cost.input_tokens,
         output_tokens=usage_with_cost.output_tokens,
+        cost_usd=usage_with_cost.cost,
     )

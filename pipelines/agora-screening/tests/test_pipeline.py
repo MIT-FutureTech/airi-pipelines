@@ -62,7 +62,7 @@ class StubLLMClient:
         return StructuredResult[T](
             value=self._assessment,  # pyright: ignore[reportArgumentType]
             model="stub/model",
-            usage=TokenUsage(input_tokens=11, output_tokens=7),
+            usage=TokenUsage(input_tokens=11, output_tokens=7, cost_usd=None),
         )
 
     async def close(self) -> None:
