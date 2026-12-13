@@ -77,8 +77,14 @@ const MOCKUPS: {
   },
 ];
 
+const SHORTLIST = new Set(["separate", "combined", "sentence"]);
+
+const visibleMockups = import.meta.env.DEV
+  ? MOCKUPS
+  : MOCKUPS.filter(({ id }) => SHORTLIST.has(id));
+
 function Mockups() {
-  const state = usePageData("/landing-page.json");
+  const state = usePageData("landing-page.json");
   const model = useMemo(
     () => (state.status === "loaded" ? buildModel(state.data) : null),
     [state],
@@ -89,13 +95,13 @@ function Mockups() {
   return (
     <>
       <nav class="mk-nav">
-        {MOCKUPS.map(({ id, title }) => (
+        {visibleMockups.map(({ id, title }) => (
           <a key={id} href={`#${id}`}>
             {title}
           </a>
         ))}
       </nav>
-      {MOCKUPS.map(({ id, title, idea, component: Mockup }) => (
+      {visibleMockups.map(({ id, title, idea, component: Mockup }) => (
         <section key={id} id={id} class="mk-section">
           <h2>{title}</h2>
           <p>{idea}</p>
