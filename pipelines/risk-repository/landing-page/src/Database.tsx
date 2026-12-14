@@ -11,6 +11,7 @@ import {
   type Filters,
   filterRisks,
   NO_FILTERS,
+  rankRisks,
   toWords,
 } from "./search";
 import { domainTerms } from "./taxonomy";
@@ -35,7 +36,10 @@ function DatabaseView({ data }: { data: PageData }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(0);
   const resultsTop = useRef<HTMLElement>(null);
-  const results = useMemo(() => filterRisks(risks, filters), [risks, filters]);
+  const results = useMemo(
+    () => rankRisks(filterRisks(risks, filters), filters.query),
+    [risks, filters],
+  );
   const documentCount = new Set(results.map((risk) => risk.document.id)).size;
   const searchTerms = toWords(filters.query);
 

@@ -7,6 +7,7 @@ import {
   filterRisks,
   NO_FILTERS,
   NOT_CODED,
+  rankRisks,
   toWords,
 } from "../src/search";
 
@@ -168,5 +169,19 @@ describe("counting", () => {
 
   it("counts risks without a domain under X", () => {
     expect(countBySubdomain(risks, NO_FILTERS).get(NOT_CODED)).toBe(1);
+  });
+});
+
+describe("rankRisks", () => {
+  it("puts risks whose names match the query first", () => {
+    const ranked = rankRisks(RISKS, "intentional attacks");
+    expect(ranked.map((risk) => risk.entry.id)).toEqual([
+      "01.01.02",
+      "01.01.01",
+    ]);
+  });
+
+  it("keeps the order without a query", () => {
+    expect(rankRisks(RISKS, "")).toBe(RISKS);
   });
 });

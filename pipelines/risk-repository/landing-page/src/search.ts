@@ -123,6 +123,27 @@ export function filterRisks(risks: Risk[], filters: Filters): Risk[] {
   );
 }
 
+/**
+ * Put the risks whose names match more of the query first, keeping the order
+ * of risks that match equally well.
+ */
+export function rankRisks(risks: Risk[], query: string): Risk[] {
+  const terms = toWords(query);
+  if (terms.length === 0) {
+    return risks;
+  }
+  return risks
+    .map((risk) => {
+      const words = toWords(risk.entry.name);
+      const score = terms.filter((term) =>
+        words.some((word) => word.startsWith(term)),
+      ).length;
+      return { risk, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map(({ risk }) => risk);
+}
+
 function matchesDomain(entry: PageEntry, code: string | null): boolean {
   if (code === null) {
     return true;
