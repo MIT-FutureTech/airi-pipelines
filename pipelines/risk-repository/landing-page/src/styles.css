@@ -390,58 +390,82 @@
 
 .rr .rr-card {
   display: grid;
-  gap: 8px;
-  padding: 20px;
+  gap: 10px;
+  padding: 20px 20px 20px 22px;
   border: 1px solid var(--rr-border);
-  border-radius: 12px;
+  border-left: 5px solid var(--rr-domain);
+  border-radius: 10px;
   background: var(--rr-surface);
 }
 
-.rr .rr-card-path {
+.rr .rr-card p {
   margin: 0;
+}
+
+.rr .rr-card-path {
   color: var(--rr-ink-soft);
 }
 
 .rr .rr-card-name {
   margin: 0;
   font-size: 19px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.35;
 }
 
 .rr .rr-card-description {
-  margin: 0;
+  display: grid;
+  gap: 4px;
 }
 
-.rr .rr-card-source {
-  margin: 4px 0 0;
-  color: var(--rr-ink-soft);
+.rr .rr-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
 }
 
-.rr .rr-card-ref {
-  color: var(--rr-ink);
+.rr .rr-card mark {
+  padding: 0 1px;
+  border-radius: 2px;
+  background: #ffe866;
+  color: inherit;
+}
+
+.rr .rr-card-source cite {
+  font-style: normal;
   font-weight: 600;
+}
+
+.rr .rr-card-source a {
+  color: var(--rr-red);
+  text-decoration: underline;
 }
 
 .rr .rr-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 4px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.rr .rr-tags li {
+  margin: 0;
 }
 
 .rr .rr-tag {
   margin: 0;
   padding: 4px 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 14px;
   background: #efeae5;
-  color: var(--rr-ink-soft);
+  color: var(--rr-ink);
   font: inherit;
-  font-size: 15px;
   font-weight: 500;
+  line-height: 1.4;
   text-align: left;
   cursor: pointer;
 }

@@ -6,7 +6,13 @@ import { Pager } from "./Pager";
 import { ResultsHeader } from "./ResultsHeader";
 import { RiskCard } from "./RiskCard";
 import { SearchBox } from "./SearchBox";
-import { buildRisks, type Filters, filterRisks, NO_FILTERS } from "./search";
+import {
+  buildRisks,
+  type Filters,
+  filterRisks,
+  NO_FILTERS,
+  toWords,
+} from "./search";
 import { domainTerms } from "./taxonomy";
 import { usePageData } from "./usePageData";
 
@@ -25,24 +31,13 @@ export function Database({ dataUrl }: { dataUrl: string }) {
 
 function DatabaseView({ data }: { data: PageData }) {
   const risks = useMemo(() => buildRisks(data), [data]);
-  const domainNames = useMemo(
-    () =>
-      new Map(
-        data.domain_taxonomy.flatMap((domain) => [
-          [domain.code, domain.name] as const,
-          ...domain.subdomains.map(
-            (subdomain) => [subdomain.code, subdomain.name] as const,
-          ),
-        ]),
-      ),
-    [data],
-  );
   const terms = useMemo(() => domainTerms(data.domain_taxonomy), [data]);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(0);
   const resultsTop = useRef<HTMLElement>(null);
   const results = useMemo(() => filterRisks(risks, filters), [risks, filters]);
   const documentCount = new Set(results.map((risk) => risk.document.id)).size;
+  const searchTerms = toWords(filters.query);
 
   function changeFilters(change: Partial<Filters>) {
     setFilters({ ...filters, ...change });
@@ -97,7 +92,8 @@ function DatabaseView({ data }: { data: PageData }) {
                   <li key={risk.entry.id}>
                     <RiskCard
                       risk={risk}
-                      domainNames={domainNames}
+                      terms={terms}
+                      searchTerms={searchTerms}
                       onFilter={changeFilters}
                     />
                   </li>

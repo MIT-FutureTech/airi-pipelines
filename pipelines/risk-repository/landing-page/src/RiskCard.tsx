@@ -1,61 +1,110 @@
-import { causalChange, type Filters, type Risk } from "./search";
+import { useState } from "preact/hooks";
+import { highlight } from "./highlight";
+import {
+  type CausalKey,
+  causalChange,
+  type Filters,
+  type Risk,
+} from "./search";
+import { type DomainTerm, termLabel } from "./taxonomy";
+
+const LONG_DESCRIPTION = 320;
+
+const CAUSES: { key: CausalKey; other: string }[] = [
+  { key: "entity", other: "Other entity" },
+  { key: "intent", other: "Other intent" },
+  { key: "timing", other: "Other timing" },
+];
 
 interface RiskCardProps {
   risk: Risk;
-  domainNames: Map<string, string>;
+  terms: Map<string, DomainTerm>;
+  searchTerms: string[];
   onFilter: (change: Partial<Filters>) => void;
 }
 
-export function RiskCard({ risk, domainNames, onFilter }: RiskCardProps) {
+export function RiskCard({
+  risk,
+  terms,
+  searchTerms,
+  onFilter,
+}: RiskCardProps) {
   const { entry, document, groups } = risk;
-  const domainCode = entry.subdomain_code ?? entry.domain_code;
-  const causes = [
-    { label: "Entity", value: entry.entity, key: "entity" },
-    { label: "Intent", value: entry.intent, key: "intent" },
-    { label: "Timing", value: entry.timing, key: "timing" },
-  ] as const;
+  const [expanded, setExpanded] = useState(false);
+  const subdomain =
+    entry.subdomain_code === null ? null : terms.get(entry.subdomain_code);
+  const domainClass =
+    entry.domain_code === null
+      ? "rr-domain-none"
+      : `rr-domain-${entry.domain_code}`;
+  const long = (entry.description?.length ?? 0) > LONG_DESCRIPTION;
+  const mark = (text: string) => highlight(text, searchTerms);
   return (
-    <article class="rr-card">
+    <article class={`rr-card ${domainClass}`}>
       {groups.length > 0 && (
         <p class="rr-card-path">
-          {groups.map((group) => group.name).join(" › ")}
+          {mark(groups.map((group) => group.name).join(" › "))}
         </p>
       )}
-      <h3 class="rr-card-name">{entry.name}</h3>
+      <h4 class="rr-card-name">{mark(entry.name)}</h4>
       {entry.description && (
-        <p class="rr-card-description">{entry.description}</p>
+        <div class="rr-card-description">
+          <p class={long && !expanded ? "rr-clamp" : undefined}>
+            {mark(entry.description)}
+          </p>
+          {long && (
+            <button
+              type="button"
+              class="rr-link"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? "Show less" : "Show more"}
+            </button>
+          )}
+        </div>
       )}
-      <ul class="rr-tags">
-        {domainCode !== null && (
+      <ul class="rr-tags" aria-label="Classification">
+        {subdomain !== undefined && subdomain !== null && (
           <li>
             <button
               type="button"
-              class={`rr-tag rr-tag-domain rr-domain-${domainCode.split(".")[0]}`}
-              title="Show risks in this domain"
-              onClick={() => onFilter({ domain: domainCode })}
+              class="rr-tag rr-tag-domain"
+              title="Show only risks in this subdomain"
+              onClick={() => onFilter({ domain: subdomain.code })}
             >
-              {domainCode} {domainNames.get(domainCode)}
+              {termLabel(subdomain)}
             </button>
           </li>
         )}
-        {causes.map(
-          ({ label, value, key }) =>
+        {CAUSES.map(({ key, other }) => {
+          const value = entry[key];
+          return (
             value !== null && (
               <li key={key}>
                 <button
                   type="button"
                   class="rr-tag"
-                  title={`Show risks with this ${label.toLowerCase()}`}
+                  title={`Show only risks with this ${key}`}
                   onClick={() => onFilter(causalChange(key, value))}
                 >
-                  {label}: {value}
+                  {value === "Other" ? other : value}
                 </button>
               </li>
-            ),
-        )}
+            )
+          );
+        })}
       </ul>
       <p class="rr-card-source">
-        <span class="rr-card-ref">{document.ref}</span> {document.title}
+        Source:{" "}
+        {document.url === null ? (
+          <cite>{mark(document.title)}</cite>
+        ) : (
+          <a href={document.url} target="_blank" rel="noopener">
+            <cite>{mark(document.title)}</cite>
+          </a>
+        )}{" "}
+        ({document.authors}, {document.year})
       </p>
     </article>
   );
