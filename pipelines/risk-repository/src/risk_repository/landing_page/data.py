@@ -3,6 +3,7 @@ from collections.abc import Iterable
 from pydantic import BaseModel
 
 from risk_repository.export.entries import NOT_CODED, Entry, EntryType
+from risk_repository.landing_page.documents import DocumentDetails
 from risk_repository.landing_page.taxonomy import CausalTerm, DomainTerm
 from risk_repository.merge.taxonomy import ENTITY_AXIS, INTENT_AXIS, TIMING_AXIS
 
@@ -13,6 +14,9 @@ class PageDocument(BaseModel, frozen=True):
     id: int
     ref: str
     title: str
+    authors: str
+    year: int
+    url: str | None
 
 
 class PageEntry(BaseModel, frozen=True):
@@ -65,15 +69,15 @@ class PageData(BaseModel, frozen=True):
 def build_page_data(
     entries: Iterable[Entry],
     *,
+    document_details: Iterable[DocumentDetails],
     causal_terms: Iterable[CausalTerm],
     domain_terms: Iterable[DomainTerm],
 ) -> PageData:
     all_entries = list(entries)
+    details = {detail.paper_id: detail for detail in document_details}
     return PageData(
         documents=[
-            PageDocument(
-                id=entry.document_id, ref=entry.document_ref, title=entry.document_title
-            )
+            _page_document(entry, details)
             for entry in all_entries
             if entry.entry_type == EntryType.DOCUMENT
         ],
@@ -84,6 +88,20 @@ def build_page_data(
         ],
         causal_taxonomy=_causal_taxonomy(list(causal_terms)),
         domain_taxonomy=_domain_taxonomy(list(domain_terms)),
+    )
+
+
+def _page_document(entry: Entry, details: dict[int, DocumentDetails]) -> PageDocument:
+    if entry.document_id not in details:
+        raise ValueError(f"{entry.document_ref} has no citation details")
+    detail = details[entry.document_id]
+    return PageDocument(
+        id=entry.document_id,
+        ref=entry.document_ref,
+        title=entry.document_title,
+        authors=detail.authors,
+        year=detail.published.year,
+        url=detail.url,
     )
 
 

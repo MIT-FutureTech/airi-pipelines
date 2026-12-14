@@ -8,6 +8,7 @@ from risk_repository.export.sources import (
     fetch_taxonomy_records,
 )
 from risk_repository.landing_page.data import build_page_data
+from risk_repository.landing_page.documents import fetch_document_details
 from risk_repository.landing_page.settings import LandingPageSettings
 from risk_repository.landing_page.taxonomy import (
     fetch_causal_terms,
@@ -31,6 +32,9 @@ async def main() -> None:
         documents = await fetch_documents(
             airtable, base_id=base_id, table_name=settings.documents_table
         )
+        document_details = await fetch_document_details(
+            airtable, base_id=base_id, table_name=settings.documents_table
+        )
         risks = await fetch_risks(
             airtable, base_id=base_id, table_name=settings.risks_table
         )
@@ -49,6 +53,7 @@ async def main() -> None:
 
     data = build_page_data(
         build_entries(documents, risks, taxonomy),
+        document_details=document_details,
         causal_terms=causal_terms,
         domain_terms=domain_terms,
     )

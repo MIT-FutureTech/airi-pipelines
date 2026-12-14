@@ -1,7 +1,10 @@
+from datetime import date
+
 import pytest
 
 from risk_repository.export.entries import Entry, EntryType
 from risk_repository.landing_page.data import PageData, build_page_data
+from risk_repository.landing_page.documents import DocumentDetails
 from risk_repository.landing_page.taxonomy import CausalTerm, DomainTerm
 
 CAUSAL_TERMS = [
@@ -27,6 +30,14 @@ DOMAIN_TERMS = [
     DomainTerm(code="X.1", name="Subdomain not coded"),
 ]
 DOCUMENT = {"document_title": "A Survey", "document_ref": "Doe2025", "document_id": 7}
+DOCUMENT_DETAILS = [
+    DocumentDetails(
+        paper_id=7,
+        authors="Doe & Roe",
+        published=date(2025, 3, 1),
+        url="https://example.org/survey",
+    )
+]
 
 
 def entry(entry_id: str, entry_type: EntryType, **fields: str | bool | None) -> Entry:
@@ -42,9 +53,16 @@ def entry(entry_id: str, entry_type: EntryType, **fields: str | bool | None) -> 
     )
 
 
-def build(*entries: Entry, causal_terms: list[CausalTerm] = CAUSAL_TERMS) -> PageData:
+def build(
+    *entries: Entry,
+    document_details: list[DocumentDetails] = DOCUMENT_DETAILS,
+    causal_terms: list[CausalTerm] = CAUSAL_TERMS,
+) -> PageData:
     return build_page_data(
-        entries, causal_terms=causal_terms, domain_terms=DOMAIN_TERMS
+        entries,
+        document_details=document_details,
+        causal_terms=causal_terms,
+        domain_terms=DOMAIN_TERMS,
     )
 
 
@@ -58,6 +76,19 @@ class TestEntries:
         assert [(d.id, d.ref, d.title) for d in data.documents] == [
             (7, "Doe2025", "A Survey")
         ]
+
+    def test_cites_each_document(self) -> None:
+        [document] = build(entry("07.00.00", EntryType.DOCUMENT)).documents
+
+        assert (document.authors, document.year, document.url) == (
+            "Doe & Roe",
+            2025,
+            "https://example.org/survey",
+        )
+
+    def test_rejects_a_document_without_citation_details(self) -> None:
+        with pytest.raises(ValueError, match="Doe2025 has no citation details"):
+            build(entry("07.00.00", EntryType.DOCUMENT), document_details=[])
 
     def test_keeps_groups_and_risks_in_order(self) -> None:
         data = build(
