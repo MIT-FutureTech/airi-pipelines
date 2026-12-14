@@ -1,9 +1,11 @@
 import { useMemo, useState } from "preact/hooks";
 import type { PageData } from "./data";
 import { FilterPanel } from "./FilterPanel";
+import { ResultsHeader } from "./ResultsHeader";
 import { RiskCard } from "./RiskCard";
 import { SearchBox } from "./SearchBox";
 import { buildRisks, type Filters, filterRisks, NO_FILTERS } from "./search";
+import { domainTerms } from "./taxonomy";
 import { usePageData } from "./usePageData";
 
 const PAGE_SIZE = 20;
@@ -33,9 +35,11 @@ function DatabaseView({ data }: { data: PageData }) {
       ),
     [data],
   );
+  const terms = useMemo(() => domainTerms(data.domain_taxonomy), [data]);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [shown, setShown] = useState(PAGE_SIZE);
   const results = useMemo(() => filterRisks(risks, filters), [risks, filters]);
+  const documentCount = new Set(results.map((risk) => risk.document.id)).size;
 
   function changeFilters(change: Partial<Filters>) {
     setFilters({ ...filters, ...change });
@@ -58,11 +62,14 @@ function DatabaseView({ data }: { data: PageData }) {
           onChange={changeFilters}
         />
         <section class="rr-results" aria-label="Results">
-          <p class="rr-count" aria-live="polite">
-            {results.length === risks.length
-              ? `${risks.length.toLocaleString()} risks from ${data.documents.length} documents`
-              : `${results.length.toLocaleString()} of ${risks.length.toLocaleString()} risks match`}
-          </p>
+          <ResultsHeader
+            filters={filters}
+            causalTaxonomy={data.causal_taxonomy}
+            terms={terms}
+            riskCount={results.length}
+            documentCount={documentCount}
+            onChange={changeFilters}
+          />
           {results.length === 0 ? (
             <p class="rr-empty">
               No risks match. Try fewer words, or remove a filter.

@@ -269,6 +269,45 @@
   min-width: 0;
 }
 
+.rr .rr-results-header {
+  display: grid;
+  gap: 8px;
+}
+
+.rr .rr-applied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.rr .rr-applied-chip {
+  border-color: var(--rr-red);
+  font-weight: 600;
+}
+
+.rr .rr-applied-chip span {
+  margin-left: 4px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.rr .rr-results-heading {
+  margin: 4px 0 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.rr .rr-definition {
+  max-width: 70ch;
+  margin: 0;
+}
+
+.rr .rr-count {
+  font-weight: 400;
+}
+
 .rr .rr-link {
   justify-self: start;
   margin: 0;
