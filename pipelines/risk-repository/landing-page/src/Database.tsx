@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "preact/hooks";
 import { DomainBreakdown } from "./DomainBreakdown";
 import type { PageData } from "./data";
 import { FilterPanel } from "./FilterPanel";
+import { Overview } from "./Overview";
 import { Pager } from "./Pager";
 import { ResultsHeader } from "./ResultsHeader";
 import { RiskCard } from "./RiskCard";
@@ -40,6 +41,8 @@ function DatabaseView({ data }: { data: PageData }) {
   const terms = useMemo(() => domainTerms(data.domain_taxonomy), [data]);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(0);
+  const [view, setView] = useState<"risks" | "overview">("risks");
+  const top = useRef<HTMLDivElement>(null);
   const resultsTop = useRef<HTMLElement>(null);
   const results = useMemo(
     () => rankRisks(filterRisks(risks, filters), filters.query),
@@ -53,18 +56,53 @@ function DatabaseView({ data }: { data: PageData }) {
     setPage(0);
   }
 
+  function openFromOverview(change: Partial<Filters>) {
+    changeFilters(change);
+    setView("risks");
+    top.current?.scrollIntoView({ block: "start" });
+  }
+
   function turnPage(newPage: number) {
     setPage(newPage);
     resultsTop.current?.scrollIntoView({ block: "start" });
   }
 
   return (
-    <div class="rr-database">
+    <div ref={top} class="rr-database">
+      <div class="rr-views">
+        <button
+          type="button"
+          class="rr-view"
+          aria-pressed={view === "risks"}
+          onClick={() => setView("risks")}
+        >
+          Browse risks
+        </button>
+        <button
+          type="button"
+          class="rr-view"
+          aria-pressed={view === "overview"}
+          onClick={() => setView("overview")}
+        >
+          Overview by cause
+        </button>
+      </div>
       <SearchBox
         query={filters.query}
         onSearch={(query) => changeFilters({ query })}
       />
-      <div class="rr-database-body">
+      {view === "overview" && (
+        <Overview
+          risks={risks}
+          filters={filters}
+          causalTaxonomy={data.causal_taxonomy}
+          domainTaxonomy={data.domain_taxonomy}
+          terms={terms}
+          onOpen={openFromOverview}
+          onClear={() => changeFilters(NO_FILTERS)}
+        />
+      )}
+      <div class="rr-database-body" hidden={view !== "risks"}>
         <FilterPanel
           risks={risks}
           filters={filters}

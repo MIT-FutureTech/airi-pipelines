@@ -4,6 +4,7 @@ import {
   buildRisks,
   countByCause,
   countBySubdomain,
+  countBySubdomainAndCause,
   filterRisks,
   NO_FILTERS,
   NOT_CODED,
@@ -183,5 +184,24 @@ describe("rankRisks", () => {
 
   it("keeps the order without a query", () => {
     expect(rankRisks(RISKS, "")).toBe(RISKS);
+  });
+});
+
+describe("countBySubdomainAndCause", () => {
+  it("counts each subdomain's risks by a causal value", () => {
+    const filters = { ...NO_FILTERS, intent: "Intentional", domain: "7.3" };
+    expect(countBySubdomainAndCause(RISKS, filters, "intent")).toEqual(
+      new Map([
+        ["7.3", new Map([["Unintentional", 1]])],
+        ["4.2", new Map([["Intentional", 1]])],
+      ]),
+    );
+  });
+
+  it("keeps the filters on the other factors", () => {
+    const filters = { ...NO_FILTERS, entity: "AI" };
+    expect(countBySubdomainAndCause(RISKS, filters, "intent")).toEqual(
+      new Map(),
+    );
   });
 });

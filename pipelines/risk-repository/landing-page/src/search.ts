@@ -183,6 +183,30 @@ export function countBySubdomain(
   );
 }
 
+/**
+ * For each subdomain, how many risks have each value of a causal factor,
+ * keeping the filters on search and the other factors.
+ */
+export function countBySubdomainAndCause(
+  risks: Risk[],
+  filters: Filters,
+  key: CausalKey,
+): Map<string, Map<string | null, number>> {
+  const others = { ...filters, ...causalChange(key, null), domain: null };
+  const counts = new Map<string, Map<string | null, number>>();
+  for (const risk of filterRisks(risks, others)) {
+    const subdomain = risk.entry.subdomain_code ?? NOT_CODED;
+    let row = counts.get(subdomain);
+    if (row === undefined) {
+      row = new Map();
+      counts.set(subdomain, row);
+    }
+    const value = risk.entry[key];
+    row.set(value, (row.get(value) ?? 0) + 1);
+  }
+  return counts;
+}
+
 function tally<K>(risks: Risk[], keyOf: (risk: Risk) => K): Map<K, number> {
   const counts = new Map<K, number>();
   for (const risk of risks) {

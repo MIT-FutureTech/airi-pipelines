@@ -108,9 +108,39 @@
   cursor: default;
 }
 
-.rr .rr-database-body {
+.rr .rr-database-body:not([hidden]) {
   display: grid;
   gap: 24px;
+}
+
+.rr .rr-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 2px solid var(--rr-border);
+}
+
+.rr .rr-view {
+  margin: 0 0 -2px;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--rr-ink);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rr .rr-view:hover {
+  border-bottom-color: var(--rr-border);
+}
+
+.rr .rr-view[aria-pressed="true"] {
+  border-bottom-color: var(--rr-red);
+  color: var(--rr-red);
+  font-weight: 700;
 }
 
 .rr .rr-panel {
@@ -575,5 +605,121 @@
 
 .rr .rr-cause-name {
   justify-self: start;
+  cursor: help;
+}
+
+.rr .rr-overview {
+  display: grid;
+  gap: 16px;
+}
+
+.rr .rr-overview-intro {
+  max-width: 70ch;
+  margin: 0;
+}
+
+.rr .rr-axis-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rr .rr-axis-switch legend {
+  float: left;
+  margin-right: 4px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.rr .rr-table-scroll {
+  overflow-x: auto;
+}
+
+.rr .rr-matrix {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.rr .rr-matrix caption {
+  padding: 0 0 8px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.rr .rr-matrix th,
+.rr .rr-matrix td {
+  padding: 0;
+  border-bottom: 1px solid var(--rr-border);
+  text-align: right;
+  vertical-align: middle;
+}
+
+.rr .rr-matrix thead th {
+  padding: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rr .rr-matrix thead th:first-child,
+.rr .rr-matrix tbody th {
+  text-align: left;
+}
+
+.rr .rr-matrix-domain th {
+  padding: 18px 8px 6px;
+  border-bottom: 3px solid var(--rr-domain);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.rr .rr-matrix-name,
+.rr .rr-matrix td button {
+  width: 100%;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.rr .rr-matrix-name {
+  font-weight: 500;
+}
+
+.rr .rr-matrix-name:hover,
+.rr .rr-matrix td button:hover {
+  text-decoration: underline;
+}
+
+.rr .rr-matrix td {
+  min-width: 96px;
+  padding: 0 8px;
+  font-weight: 600;
+}
+
+.rr .rr-matrix td:has(button) {
+  padding: 0;
+}
+
+.rr .rr-matrix .rr-cell-dark {
+  color: var(--rr-surface);
+}
+
+.rr .rr-matrix-total {
+  font-weight: 700;
+}
+
+.rr .rr-help {
+  border-bottom: 1px dotted currentColor;
   cursor: help;
 }
