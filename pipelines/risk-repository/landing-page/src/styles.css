@@ -7,6 +7,7 @@
   --rr-surface: #ffffff;
   --rr-canvas: #f6f2ee;
   --rr-track: #e6e1dc;
+  --rr-sticky-top: 104px;
 
   color: var(--rr-ink);
   font-family: Figtree, sans-serif;
@@ -276,8 +277,8 @@
 
   .rr .rr-panel {
     position: sticky;
-    top: var(--rr-sticky-top, 24px);
-    max-height: calc(100vh - 48px);
+    top: var(--rr-sticky-top);
+    max-height: calc(100vh - var(--rr-sticky-top) - 24px);
     overflow-y: auto;
   }
 
@@ -297,7 +298,7 @@
   display: grid;
   gap: 16px;
   min-width: 0;
-  scroll-margin-top: var(--rr-sticky-top, 24px);
+  scroll-margin-top: var(--rr-sticky-top);
 }
 
 .rr .rr-results-header {
