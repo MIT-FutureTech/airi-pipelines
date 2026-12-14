@@ -1,7 +1,8 @@
 import { useMemo, useState } from "preact/hooks";
 import type { PageData } from "./data";
-import { FilterBar } from "./FilterBar";
+import { FilterPanel } from "./FilterPanel";
 import { RiskCard } from "./RiskCard";
+import { SearchBox } from "./SearchBox";
 import { buildRisks, type Filters, filterRisks, NO_FILTERS } from "./search";
 import { usePageData } from "./usePageData";
 
@@ -43,44 +44,53 @@ function DatabaseView({ data }: { data: PageData }) {
 
   return (
     <div class="rr-database">
-      <FilterBar
-        filters={filters}
-        causalTaxonomy={data.causal_taxonomy}
-        domainTaxonomy={data.domain_taxonomy}
-        onChange={changeFilters}
-        onClear={() => changeFilters(NO_FILTERS)}
+      <SearchBox
+        query={filters.query}
+        onSearch={(query) => changeFilters({ query })}
       />
-      <p class="rr-count" aria-live="polite">
-        {results.length === risks.length
-          ? `${risks.length.toLocaleString()} risks from ${data.documents.length} documents`
-          : `${results.length.toLocaleString()} of ${risks.length.toLocaleString()} risks match`}
-      </p>
-      {results.length === 0 ? (
-        <p class="rr-empty">
-          No risks match. Try fewer words, or clear the filters.
-        </p>
-      ) : (
-        <ol class="rr-results">
-          {results.slice(0, shown).map((risk) => (
-            <li key={risk.entry.id}>
-              <RiskCard
-                risk={risk}
-                domainNames={domainNames}
-                onFilter={changeFilters}
-              />
-            </li>
-          ))}
-        </ol>
-      )}
-      {shown < results.length && (
-        <button
-          type="button"
-          class="rr-button rr-more"
-          onClick={() => setShown(shown + PAGE_SIZE)}
-        >
-          Show more risks ({(results.length - shown).toLocaleString()} left)
-        </button>
-      )}
+      <div class="rr-database-body">
+        <FilterPanel
+          risks={risks}
+          filters={filters}
+          causalTaxonomy={data.causal_taxonomy}
+          domainTaxonomy={data.domain_taxonomy}
+          matchCount={results.length}
+          onChange={changeFilters}
+        />
+        <section class="rr-results" aria-label="Results">
+          <p class="rr-count" aria-live="polite">
+            {results.length === risks.length
+              ? `${risks.length.toLocaleString()} risks from ${data.documents.length} documents`
+              : `${results.length.toLocaleString()} of ${risks.length.toLocaleString()} risks match`}
+          </p>
+          {results.length === 0 ? (
+            <p class="rr-empty">
+              No risks match. Try fewer words, or remove a filter.
+            </p>
+          ) : (
+            <ol class="rr-list">
+              {results.slice(0, shown).map((risk) => (
+                <li key={risk.entry.id}>
+                  <RiskCard
+                    risk={risk}
+                    domainNames={domainNames}
+                    onFilter={changeFilters}
+                  />
+                </li>
+              ))}
+            </ol>
+          )}
+          {shown < results.length && (
+            <button
+              type="button"
+              class="rr-button rr-more"
+              onClick={() => setShown(shown + PAGE_SIZE)}
+            >
+              Show more risks ({(results.length - shown).toLocaleString()} left)
+            </button>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
