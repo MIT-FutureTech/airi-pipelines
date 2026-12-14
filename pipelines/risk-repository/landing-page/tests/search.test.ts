@@ -19,7 +19,16 @@ function entry(fields: Partial<PageEntry> & { id: string }): PageEntry {
 }
 
 const DATA: PageData = {
-  documents: [{ id: 1, ref: "Doe2025", title: "A Survey of Harms" }],
+  documents: [
+    {
+      id: 1,
+      ref: "Doe2025",
+      title: "A Survey of Harms",
+      authors: "Doe & Roe",
+      year: 2025,
+      url: null,
+    },
+  ],
   entries: [
     entry({ id: "01.01.00", name: "Misuse", is_risk: false }),
     entry({

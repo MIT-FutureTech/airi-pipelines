@@ -2,6 +2,10 @@ export interface PageDocument {
   id: number;
   ref: string;
   title: string;
+  /** Short author list, such as "Critch & Russell" or "Weidinger et al." */
+  authors: string;
+  year: number;
+  url: string | null;
 }
 
 /** A risk or a group of risks. A null coding field means it was not coded. */
