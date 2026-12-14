@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { PageData, PageEntry } from "../src/data";
-import { buildRisks, filterRisks, NO_FILTERS, toWords } from "../src/search";
+import {
+  buildRisks,
+  countByCause,
+  countBySubdomain,
+  filterRisks,
+  NO_FILTERS,
+  NOT_CODED,
+  toWords,
+} from "../src/search";
 
 function entry(fields: Partial<PageEntry> & { id: string }): PageEntry {
   return {
@@ -118,5 +126,47 @@ describe("filterRisks", () => {
     expect(ids({ domain: "4" })).toEqual(["01.01.02"]);
     expect(ids({ domain: "7.3" })).toEqual(["01.01.01"]);
     expect(ids({ domain: "7.1" })).toEqual([]);
+  });
+});
+
+describe("counting", () => {
+  const risks = buildRisks({
+    ...DATA,
+    entries: [
+      ...DATA.entries,
+      entry({ id: "01.02.00", name: "Uncoded", intent: "Intentional" }),
+    ],
+  });
+
+  it("filters risks without a domain", () => {
+    const uncoded = filterRisks(risks, { ...NO_FILTERS, domain: NOT_CODED });
+    expect(uncoded.map((risk) => risk.entry.id)).toEqual(["01.02.00"]);
+  });
+
+  it("counts causal values under the other filters, ignoring their own", () => {
+    const filters = { ...NO_FILTERS, intent: "Unintentional", domain: "4" };
+    expect(countByCause(risks, filters, "intent")).toEqual(
+      new Map([["Intentional", 1]]),
+    );
+  });
+
+  it("counts risks not coded on a factor under null", () => {
+    expect(countByCause(risks, NO_FILTERS, "entity")).toEqual(
+      new Map([[null, 3]]),
+    );
+  });
+
+  it("counts subdomains, ignoring the domain filter", () => {
+    const filters = { ...NO_FILTERS, domain: "7.3", query: "misuse" };
+    expect(countBySubdomain(risks, filters)).toEqual(
+      new Map([
+        ["7.3", 1],
+        ["4.2", 1],
+      ]),
+    );
+  });
+
+  it("counts risks without a domain under X", () => {
+    expect(countBySubdomain(risks, NO_FILTERS).get(NOT_CODED)).toBe(1);
   });
 });

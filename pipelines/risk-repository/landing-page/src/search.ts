@@ -14,9 +14,15 @@ export interface Filters {
   entity: string | null;
   intent: string | null;
   timing: string | null;
-  /** A domain code such as "6", or a subdomain code such as "6.5". */
+  /**
+   * A domain code such as "6", a subdomain code such as "6.5", or
+   * {@link NOT_CODED} for risks without a domain.
+   */
   domain: string | null;
 }
+
+/** The taxonomy's code for risks that were not coded with a domain. */
+export const NOT_CODED = "X";
 
 export type CausalKey = "entity" | "intent" | "timing";
 
@@ -121,7 +127,46 @@ function matchesDomain(entry: PageEntry, code: string | null): boolean {
   if (code === null) {
     return true;
   }
+  if (code === NOT_CODED) {
+    return entry.domain_code === null;
+  }
   return code.includes(".")
     ? entry.subdomain_code === code
     : entry.domain_code === code;
+}
+
+/**
+ * How many risks each value of a causal filter would match, keeping the other
+ * filters. Risks not coded on that factor count under null.
+ */
+export function countByCause(
+  risks: Risk[],
+  filters: Filters,
+  key: CausalKey,
+): Map<string | null, number> {
+  const others = { ...filters, ...causalChange(key, null) };
+  return tally(filterRisks(risks, others), (risk) => risk.entry[key]);
+}
+
+/**
+ * How many risks each subdomain would match, keeping the other filters. Risks
+ * without a domain count under {@link NOT_CODED}.
+ */
+export function countBySubdomain(
+  risks: Risk[],
+  filters: Filters,
+): Map<string, number> {
+  return tally(
+    filterRisks(risks, { ...filters, domain: null }),
+    (risk) => risk.entry.subdomain_code ?? NOT_CODED,
+  );
+}
+
+function tally<K>(risks: Risk[], keyOf: (risk: Risk) => K): Map<K, number> {
+  const counts = new Map<K, number>();
+  for (const risk of risks) {
+    const key = keyOf(risk);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
 }
