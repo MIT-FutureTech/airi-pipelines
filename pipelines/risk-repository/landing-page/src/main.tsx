@@ -1,6 +1,7 @@
 import { render } from "preact";
 import { Database } from "./Database";
 import "./styles.css";
+import { CausalTaxonomy, DomainTaxonomy } from "./Taxonomies";
 
 for (const element of document.querySelectorAll<HTMLElement>(
   "[data-risk-repository]",
@@ -13,6 +14,10 @@ for (const element of document.querySelectorAll<HTMLElement>(
   element.classList.add("rr");
   if (widget === "database") {
     render(<Database dataUrl={dataUrl} />, element);
+  } else if (widget === "causal-taxonomy") {
+    render(<CausalTaxonomy dataUrl={dataUrl} />, element);
+  } else if (widget === "domain-taxonomy") {
+    render(<DomainTaxonomy dataUrl={dataUrl} />, element);
   } else {
     throw new Error(`Unknown risk repository widget: ${widget}`);
   }
