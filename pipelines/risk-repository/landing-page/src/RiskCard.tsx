@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import type { CausalAxis } from "./data";
 import { highlight } from "./highlight";
 import {
   type CausalKey,
@@ -6,7 +7,8 @@ import {
   type Filters,
   type Risk,
 } from "./search";
-import { type DomainTerm, termLabel } from "./taxonomy";
+import { useDefine } from "./Tooltip";
+import { causalDescription, type DomainTerm, termLabel } from "./taxonomy";
 
 const LONG_DESCRIPTION = 320;
 
@@ -19,6 +21,7 @@ const CAUSES: { key: CausalKey; other: string }[] = [
 interface RiskCardProps {
   risk: Risk;
   terms: Map<string, DomainTerm>;
+  causalTaxonomy: CausalAxis[];
   searchTerms: string[];
   onFilter: (change: Partial<Filters>) => void;
 }
@@ -26,10 +29,12 @@ interface RiskCardProps {
 export function RiskCard({
   risk,
   terms,
+  causalTaxonomy,
   searchTerms,
   onFilter,
 }: RiskCardProps) {
   const { entry, document, groups } = risk;
+  const define = useDefine();
   const [expanded, setExpanded] = useState(false);
   const subdomain =
     entry.subdomain_code === null ? null : terms.get(entry.subdomain_code);
@@ -70,8 +75,8 @@ export function RiskCard({
             <button
               type="button"
               class="rr-tag rr-tag-domain"
-              title="Show only risks in this subdomain"
               onClick={() => onFilter({ domain: subdomain.code })}
+              {...define(termLabel(subdomain), subdomain.description)}
             >
               {termLabel(subdomain)}
             </button>
@@ -85,8 +90,11 @@ export function RiskCard({
                 <button
                   type="button"
                   class="rr-tag"
-                  title={`Show only risks with this ${key}`}
                   onClick={() => onFilter(causalChange(key, value))}
+                  {...define(
+                    value === "Other" ? other : value,
+                    causalDescription(causalTaxonomy, key, value),
+                  )}
                 >
                   {value === "Other" ? other : value}
                 </button>

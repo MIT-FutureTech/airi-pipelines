@@ -556,3 +556,24 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+
+.rr .rr-tooltip {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--rr-ink);
+  color: var(--rr-surface);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 20%);
+  line-height: 1.45;
+  pointer-events: none;
+}
+
+.rr .rr-cause-name {
+  justify-self: start;
+  cursor: help;
+}

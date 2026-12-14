@@ -1,5 +1,5 @@
-import type { Domain } from "./data";
-import { NOT_CODED } from "./search";
+import type { CausalAxis, Domain } from "./data";
+import { type CausalKey, causalKey, NOT_CODED } from "./search";
 
 /** Airtable has no descriptions for the domains, so these come from the site. */
 const DOMAIN_DESCRIPTIONS = new Map([
@@ -32,6 +32,37 @@ const DOMAIN_DESCRIPTIONS = new Map([
     "Risks related to AI systems that fail to operate safely, pursue misaligned goals, lack robustness, or possess dangerous capabilities.",
   ],
 ]);
+
+const AXIS_QUESTIONS = new Map([
+  ["Entity", "Who or what causes the risk?"],
+  ["Intent", "Is the risk an expected outcome of pursuing a goal?"],
+  ["Timing", "When does the risk occur?"],
+]);
+
+/** The question that a causal axis answers, such as "When does the risk occur?" */
+export function axisQuestion(axis: CausalAxis): string {
+  const question = AXIS_QUESTIONS.get(axis.name);
+  if (question === undefined) {
+    throw new Error(`Unknown causal axis: ${axis.name}`);
+  }
+  return question;
+}
+
+/** The description of a causal value, such as "Occurring before the AI is deployed". */
+export function causalDescription(
+  taxonomy: CausalAxis[],
+  key: CausalKey,
+  value: string,
+): string {
+  const axis = taxonomy.find((candidate) => causalKey(candidate.name) === key);
+  const description = axis?.values.find(
+    (candidate) => candidate.name === value,
+  )?.description;
+  if (axis === undefined || description === undefined) {
+    throw new Error(`Unknown ${key}: ${value}`);
+  }
+  return description;
+}
 
 /** A domain, a subdomain, or the stand-in for risks without a domain. */
 export interface DomainTerm {

@@ -9,12 +9,15 @@ import {
   NOT_CODED,
   type Risk,
 } from "./search";
+import { useDefine } from "./Tooltip";
+import { axisQuestion, type DomainTerm } from "./taxonomy";
 
 interface FilterPanelProps {
   risks: Risk[];
   filters: Filters;
   causalTaxonomy: CausalAxis[];
   domainTaxonomy: Domain[];
+  terms: Map<string, DomainTerm>;
   matchCount: number;
   onChange: (change: Partial<Filters>) => void;
 }
@@ -24,6 +27,7 @@ export function FilterPanel({
   filters,
   causalTaxonomy,
   domainTaxonomy,
+  terms,
   matchCount,
   onChange,
 }: FilterPanelProps) {
@@ -78,6 +82,7 @@ export function FilterPanel({
             <DomainRow
               code={domain.code}
               label={`${domain.code}. ${domain.name}`}
+              description={terms.get(domain.code)?.description ?? ""}
               count={domain.subdomains.reduce(
                 (total, subdomain) =>
                   total + (subdomainCounts.get(subdomain.code) ?? 0),
@@ -102,6 +107,7 @@ export function FilterPanel({
           <DomainRow
             code={NOT_CODED}
             label="Not coded by domain"
+            description={terms.get(NOT_CODED)?.description ?? ""}
             count={subdomainCounts.get(NOT_CODED) ?? 0}
             selected={filters.domain === NOT_CODED}
             onPick={pickDomain}
@@ -124,13 +130,21 @@ interface CausalFilterProps {
 
 function CausalFilter({ axis, risks, filters, onChange }: CausalFilterProps) {
   const key = causalKey(axis.name);
+  const define = useDefine();
   const counts = useMemo(
     () => countByCause(risks, filters, key),
     [risks, filters, key],
   );
   return (
     <div class="rr-cause">
-      <span class="rr-cause-name">{axis.name}</span>
+      <span
+        class="rr-cause-name"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: focus shows the axis's question
+        tabIndex={0}
+        {...define(axis.name, axisQuestion(axis))}
+      >
+        {axis.name}
+      </span>
       <div class="rr-cause-values">
         {axis.values.map((value) => {
           const selected = filters[key] === value.name;
@@ -142,6 +156,7 @@ function CausalFilter({ axis, risks, filters, onChange }: CausalFilterProps) {
               class="rr-chip"
               aria-pressed={selected}
               disabled={count === 0 && !selected}
+              {...define(`${axis.name}: ${value.name}`, value.description)}
               onClick={() =>
                 onChange(causalChange(key, selected ? null : value.name))
               }
@@ -158,18 +173,28 @@ function CausalFilter({ axis, risks, filters, onChange }: CausalFilterProps) {
 interface DomainRowProps {
   code: string;
   label: string;
+  description: string;
   count: number;
   selected: boolean;
   onPick: (code: string) => void;
 }
 
-function DomainRow({ code, label, count, selected, onPick }: DomainRowProps) {
+function DomainRow({
+  code,
+  label,
+  description,
+  count,
+  selected,
+  onPick,
+}: DomainRowProps) {
+  const define = useDefine();
   return (
     <button
       type="button"
       class="rr-row rr-row-domain"
       aria-pressed={selected}
       onClick={() => onPick(code)}
+      {...define(label, description)}
     >
       <span class="rr-row-name">{label}</span>
       <span class="rr-row-count">{count.toLocaleString()}</span>
@@ -192,6 +217,7 @@ function SubdomainRow({
   selected,
   onPick,
 }: SubdomainRowProps) {
+  const define = useDefine();
   const name = subdomain.code.endsWith(".X")
     ? "Not elsewhere classified"
     : subdomain.name;
@@ -201,6 +227,7 @@ function SubdomainRow({
       class="rr-row"
       aria-pressed={selected}
       onClick={() => onPick(subdomain.code)}
+      {...define(`${subdomain.code} ${subdomain.name}`, subdomain.description)}
     >
       <span class="rr-row-name">
         <span class="rr-row-code">{subdomain.code}</span> {name}

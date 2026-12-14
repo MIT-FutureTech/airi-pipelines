@@ -14,6 +14,7 @@ import {
   rankRisks,
   toWords,
 } from "./search";
+import { TooltipLayer } from "./Tooltip";
 import { domainTerms } from "./taxonomy";
 import { usePageData } from "./usePageData";
 
@@ -27,7 +28,11 @@ export function Database({ dataUrl }: { dataUrl: string }) {
   if (state.status === "failed") {
     return <p class="rr-status">Sorry, the database could not be loaded.</p>;
   }
-  return <DatabaseView data={state.data} />;
+  return (
+    <TooltipLayer>
+      <DatabaseView data={state.data} />
+    </TooltipLayer>
+  );
 }
 
 function DatabaseView({ data }: { data: PageData }) {
@@ -65,6 +70,7 @@ function DatabaseView({ data }: { data: PageData }) {
           filters={filters}
           causalTaxonomy={data.causal_taxonomy}
           domainTaxonomy={data.domain_taxonomy}
+          terms={terms}
           matchCount={results.length}
           onChange={changeFilters}
         />
@@ -97,6 +103,7 @@ function DatabaseView({ data }: { data: PageData }) {
                     <RiskCard
                       risk={risk}
                       terms={terms}
+                      causalTaxonomy={data.causal_taxonomy}
                       searchTerms={searchTerms}
                       onFilter={changeFilters}
                     />
