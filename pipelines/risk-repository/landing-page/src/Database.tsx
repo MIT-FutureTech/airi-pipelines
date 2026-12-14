@@ -1,6 +1,7 @@
-import { useMemo, useState } from "preact/hooks";
+import { useMemo, useRef, useState } from "preact/hooks";
 import type { PageData } from "./data";
 import { FilterPanel } from "./FilterPanel";
+import { Pager } from "./Pager";
 import { ResultsHeader } from "./ResultsHeader";
 import { RiskCard } from "./RiskCard";
 import { SearchBox } from "./SearchBox";
@@ -37,13 +38,19 @@ function DatabaseView({ data }: { data: PageData }) {
   );
   const terms = useMemo(() => domainTerms(data.domain_taxonomy), [data]);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [shown, setShown] = useState(PAGE_SIZE);
+  const [page, setPage] = useState(0);
+  const resultsTop = useRef<HTMLElement>(null);
   const results = useMemo(() => filterRisks(risks, filters), [risks, filters]);
   const documentCount = new Set(results.map((risk) => risk.document.id)).size;
 
   function changeFilters(change: Partial<Filters>) {
     setFilters({ ...filters, ...change });
-    setShown(PAGE_SIZE);
+    setPage(0);
+  }
+
+  function turnPage(newPage: number) {
+    setPage(newPage);
+    resultsTop.current?.scrollIntoView({ block: "start" });
   }
 
   return (
@@ -61,7 +68,7 @@ function DatabaseView({ data }: { data: PageData }) {
           matchCount={results.length}
           onChange={changeFilters}
         />
-        <section class="rr-results" aria-label="Results">
+        <section ref={resultsTop} class="rr-results" aria-label="Results">
           <ResultsHeader
             filters={filters}
             causalTaxonomy={data.causal_taxonomy}
@@ -76,26 +83,25 @@ function DatabaseView({ data }: { data: PageData }) {
             </p>
           ) : (
             <ol class="rr-list">
-              {results.slice(0, shown).map((risk) => (
-                <li key={risk.entry.id}>
-                  <RiskCard
-                    risk={risk}
-                    domainNames={domainNames}
-                    onFilter={changeFilters}
-                  />
-                </li>
-              ))}
+              {results
+                .slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+                .map((risk) => (
+                  <li key={risk.entry.id}>
+                    <RiskCard
+                      risk={risk}
+                      domainNames={domainNames}
+                      onFilter={changeFilters}
+                    />
+                  </li>
+                ))}
             </ol>
           )}
-          {shown < results.length && (
-            <button
-              type="button"
-              class="rr-button rr-more"
-              onClick={() => setShown(shown + PAGE_SIZE)}
-            >
-              Show more risks ({(results.length - shown).toLocaleString()} left)
-            </button>
-          )}
+          <Pager
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={results.length}
+            onPage={turnPage}
+          />
         </section>
       </div>
     </div>

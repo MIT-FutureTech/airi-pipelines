@@ -267,6 +267,7 @@
   display: grid;
   gap: 16px;
   min-width: 0;
+  scroll-margin-top: var(--rr-sticky-top, 24px);
 }
 
 .rr .rr-results-header {
@@ -453,7 +454,23 @@
   color: var(--rr-surface);
 }
 
-.rr .rr-more {
-  display: block;
-  margin: 20px auto 0;
+.rr .rr-button:disabled {
+  border-color: var(--rr-border);
+  background: var(--rr-surface);
+  color: var(--rr-ink-soft);
+  cursor: default;
+}
+
+.rr .rr-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.rr .rr-pager-status {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
