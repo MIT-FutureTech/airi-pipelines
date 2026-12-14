@@ -30,7 +30,7 @@ export function RiskCard({ risk, domainNames, onFilter }: RiskCardProps) {
           <li>
             <button
               type="button"
-              class={`rr-tag rr-domain-${domainCode.split(".")[0]}`}
+              class={`rr-tag rr-tag-domain rr-domain-${domainCode.split(".")[0]}`}
               title="Show risks in this domain"
               onClick={() => onFilter({ domain: domainCode })}
             >

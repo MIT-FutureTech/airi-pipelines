@@ -160,38 +160,48 @@
 }
 
 .rr .rr-domain-1 {
-  background: #fbe9ec;
-  color: #8a1c2e;
+  --rr-domain: #185adb;
+  --rr-domain-on: #ffffff;
 }
 
 .rr .rr-domain-2 {
-  background: #e5eef9;
-  color: #1f4e8c;
+  --rr-domain: #55abfa;
+  --rr-domain-on: #0b2440;
 }
 
 .rr .rr-domain-3 {
-  background: #fff1cc;
-  color: #6b4a00;
+  --rr-domain: #9852da;
+  --rr-domain-on: #ffffff;
 }
 
 .rr .rr-domain-4 {
-  background: #fce8dc;
-  color: #93400f;
+  --rr-domain: #f2548a;
+  --rr-domain-on: #ffffff;
 }
 
 .rr .rr-domain-5 {
-  background: #e3f3ec;
-  color: #1e6b47;
+  --rr-domain: #f76825;
+  --rr-domain-on: #ffffff;
 }
 
 .rr .rr-domain-6 {
-  background: #eee8f7;
-  color: #57358f;
+  --rr-domain: #f2ba3b;
+  --rr-domain-on: #3a2a00;
 }
 
 .rr .rr-domain-7 {
-  background: #e3f0f2;
-  color: #1d5e68;
+  --rr-domain: #188795;
+  --rr-domain-on: #ffffff;
+}
+
+.rr .rr-domain-none {
+  --rr-domain: #6e6f72;
+  --rr-domain-on: #ffffff;
+}
+
+.rr .rr-tag-domain {
+  background: var(--rr-domain);
+  color: var(--rr-domain-on);
 }
 
 .rr .rr-button {
