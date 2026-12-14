@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "preact/hooks";
+import { DomainBreakdown } from "./DomainBreakdown";
 import type { PageData } from "./data";
 import { FilterPanel } from "./FilterPanel";
 import { Pager } from "./Pager";
@@ -77,6 +78,13 @@ function DatabaseView({ data }: { data: PageData }) {
             documentCount={documentCount}
             onChange={changeFilters}
           />
+          {filters.domain === null && (
+            <DomainBreakdown
+              results={results}
+              domainTaxonomy={data.domain_taxonomy}
+              onPick={(domain) => changeFilters({ domain })}
+            />
+          )}
           {results.length === 0 ? (
             <p class="rr-empty">
               No risks match. Try fewer words, or remove a filter.

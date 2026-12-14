@@ -309,6 +309,64 @@
   font-weight: 400;
 }
 
+.rr .rr-breakdown {
+  display: grid;
+  gap: 10px;
+}
+
+.rr .rr-breakdown-bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 7px;
+}
+
+.rr .rr-breakdown-bar > span {
+  min-width: 3px;
+  background: var(--rr-domain);
+}
+
+.rr .rr-breakdown-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rr .rr-breakdown-legend li {
+  margin: 0;
+}
+
+.rr .rr-breakdown-legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--rr-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rr .rr-breakdown-legend button::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--rr-domain);
+}
+
+.rr .rr-breakdown-legend button:hover {
+  text-decoration: underline;
+}
+
 .rr .rr-link {
   justify-self: start;
   margin: 0;
