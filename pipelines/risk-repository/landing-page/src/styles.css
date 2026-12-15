@@ -206,7 +206,7 @@
 
 .rr .rr-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 64px 44px;
+  grid-template-columns: 16px minmax(0, 1fr) 56px 44px;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -226,6 +226,23 @@
   background: var(--rr-surface);
 }
 
+.rr .rr-row::before {
+  content: "";
+  align-self: start;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 2px solid var(--rr-ink-soft);
+  border-radius: 50%;
+  background: var(--rr-surface);
+}
+
+.rr .rr-row[aria-pressed="true"]::before {
+  border-color: var(--rr-red);
+  background: var(--rr-red);
+  box-shadow: inset 0 0 0 3px var(--rr-surface);
+}
+
 .rr .rr-row[aria-pressed="true"] {
   background: var(--rr-surface);
   box-shadow: inset 4px 0 0 var(--rr-domain);
@@ -233,7 +250,7 @@
 }
 
 .rr .rr-row-domain {
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: 16px minmax(0, 1fr) 44px;
   margin-top: 10px;
   border-bottom: 3px solid var(--rr-domain);
   border-radius: 6px 6px 0 0;
