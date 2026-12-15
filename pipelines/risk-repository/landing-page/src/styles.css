@@ -833,7 +833,7 @@
 
 .rr .rr-causal-axis {
   display: grid;
-  grid-template-columns: minmax(170px, 1fr) minmax(0, 4fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   border-top: 1px solid var(--rr-border);
 }
 
