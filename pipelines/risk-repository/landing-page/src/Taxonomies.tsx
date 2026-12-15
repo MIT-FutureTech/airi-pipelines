@@ -1,6 +1,5 @@
 import { useState } from "preact/hooks";
 import type { CausalAxis, Domain } from "./data";
-import { TooltipLayer, useDefine } from "./Tooltip";
 import { axisQuestion, domainTerms } from "./taxonomy";
 import { usePageData } from "./usePageData";
 
@@ -9,38 +8,29 @@ export function CausalTaxonomy({ dataUrl }: { dataUrl: string }) {
   if (state.status !== "loaded") {
     return <LoadStatus failed={state.status === "failed"} />;
   }
-  return (
-    <TooltipLayer>
-      <CausalTable taxonomy={state.data.causal_taxonomy} />
-    </TooltipLayer>
-  );
+  return <CausalTable taxonomy={state.data.causal_taxonomy} />;
 }
 
 function CausalTable({ taxonomy }: { taxonomy: CausalAxis[] }) {
-  const define = useDefine();
   return (
-    <dl class="rr-causal">
+    <div class="rr-causal">
       {taxonomy.map((axis) => (
         <div key={axis.name} class="rr-causal-axis">
-          <dt>
+          <p class="rr-causal-name">
             <b>{axis.name}</b>
             <span>{axisQuestion(axis)}</span>
-          </dt>
-          <dd>
+          </p>
+          <dl class="rr-causal-values">
             {axis.values.map((value) => (
-              <button
-                key={value.name}
-                type="button"
-                class="rr-chip"
-                {...define(`${axis.name}: ${value.name}`, value.description)}
-              >
-                {value.name}
-              </button>
+              <div key={value.name}>
+                <dt>{value.name}</dt>
+                <dd>{value.description}</dd>
+              </div>
             ))}
-          </dd>
+          </dl>
         </div>
       ))}
-    </dl>
+    </div>
   );
 }
 

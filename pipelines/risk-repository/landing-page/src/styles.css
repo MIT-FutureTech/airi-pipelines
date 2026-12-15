@@ -727,7 +727,6 @@
 
 .rr .rr-causal {
   display: grid;
-  margin: 0;
   overflow: hidden;
   border: 1px solid var(--rr-border);
   border-radius: 10px;
@@ -735,7 +734,7 @@
 
 .rr .rr-causal-axis {
   display: grid;
-  grid-template-columns: minmax(150px, 220px) minmax(0, 1fr);
+  grid-template-columns: minmax(170px, 1fr) minmax(0, 4fr);
   border-top: 1px solid var(--rr-border);
 }
 
@@ -743,24 +742,36 @@
   border-top: 0;
 }
 
-.rr .rr-causal dt {
+.rr .rr-causal-name {
   display: grid;
+  align-content: start;
   gap: 2px;
-  padding: 12px 14px;
+  margin: 0;
+  padding: 14px 16px;
   background: var(--rr-canvas);
 }
 
-.rr .rr-causal dd {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 12px 14px;
+.rr .rr-causal-name b {
+  font-size: 18px;
 }
 
-.rr .rr-causal .rr-chip {
-  cursor: help;
+.rr .rr-causal-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+}
+
+.rr .rr-causal-values > div {
+  padding: 14px 16px;
+  border-left: 1px solid var(--rr-border);
+}
+
+.rr .rr-causal-values dt {
+  font-weight: 700;
+}
+
+.rr .rr-causal-values dd {
+  margin: 0;
 }
 
 .rr .rr-domain-tiles {
@@ -837,8 +848,14 @@
   margin: 0;
 }
 
-@media (max-width: 599px) {
-  .rr .rr-causal-axis {
+@media (max-width: 699px) {
+  .rr .rr-causal-axis,
+  .rr .rr-causal-values {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rr .rr-causal-values > div {
+    border-top: 1px solid var(--rr-border);
+    border-left: 0;
   }
 }
