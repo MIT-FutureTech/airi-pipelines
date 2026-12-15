@@ -722,6 +722,10 @@
   font-weight: 700;
 }
 
+.rr .rr-matrix-name-total {
+  display: none;
+}
+
 .rr .rr-matrix-axis td {
   min-width: 0;
   border-bottom: 0;
@@ -741,6 +745,72 @@
 
 .rr .rr-matrix thead .rr-matrix-value {
   background: var(--rr-canvas);
+}
+
+@media (max-width: 699px) {
+  .rr .rr-matrix {
+    display: grid;
+    grid-template-columns: repeat(
+        var(--rr-matrix-columns),
+        minmax(min-content, 1fr)
+      );
+    min-width: 0;
+  }
+
+  .rr .rr-matrix thead,
+  .rr .rr-matrix tbody,
+  .rr .rr-matrix tr {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .rr .rr-matrix-axis td:not([colspan]),
+  .rr .rr-matrix thead th:first-child,
+  .rr .rr-matrix thead th:last-child,
+  .rr .rr-matrix-total {
+    display: none;
+  }
+
+  .rr .rr-matrix-axis td[colspan],
+  .rr .rr-matrix tbody th {
+    grid-column: 1 / -1;
+  }
+
+  .rr .rr-matrix-axis td[colspan] {
+    border-radius: 10px;
+  }
+
+  .rr .rr-matrix thead th {
+    padding: 8px 4px;
+    white-space: normal;
+  }
+
+  .rr .rr-matrix tbody th[scope="row"] {
+    border-bottom: 0;
+  }
+
+  .rr .rr-matrix td {
+    min-width: 0;
+    padding: 6px;
+  }
+
+  .rr .rr-matrix-name,
+  .rr .rr-matrix tbody td button {
+    padding: 6px;
+  }
+
+  .rr .rr-matrix-name {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .rr .rr-matrix-name-total {
+    display: inline;
+    font-weight: 700;
+    white-space: nowrap;
+  }
 }
 
 .rr .rr-help {

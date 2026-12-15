@@ -81,7 +81,10 @@ export function Overview({
         </p>
       )}
       <div class="rr-table-scroll">
-        <table class="rr-matrix">
+        <table
+          class="rr-matrix"
+          style={{ "--rr-matrix-columns": values.length }}
+        >
           <caption class="rr-visually-hidden">
             Risks in each subdomain by {axis.name.toLowerCase()}
           </caption>
@@ -213,6 +216,9 @@ function MatrixRow({ term, counts, values, most, onOpen }: MatrixRowProps) {
           {...define(termLabel(term), term.description)}
         >
           {name}
+          <span class="rr-matrix-name-total">
+            {total.toLocaleString()} {total === 1 ? "risk" : "risks"}
+          </span>
         </button>
       </th>
       {values.map((value) => {
