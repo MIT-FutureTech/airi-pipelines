@@ -68,9 +68,9 @@ export function Overview({
   return (
     <div class="rr-overview">
       <p class="rr-overview-intro">
-        Each row is a subdomain. Each column counts its risks with one value of
-        the factor you choose. Darker cells hold more risks. Select a number to
-        see those risks.
+        Each row is a subdomain. The columns count its risks by one causal
+        factor, which you can switch above them. Darker cells hold more risks.
+        Select a number to see those risks.
       </p>
       {filtered && (
         <p class="rr-overview-intro">
@@ -80,26 +80,33 @@ export function Overview({
           </button>
         </p>
       )}
-      <fieldset class="rr-axis-switch">
-        <legend>Causal factor</legend>
-        {causalTaxonomy.map((candidate) => (
-          <button
-            key={candidate.name}
-            type="button"
-            class="rr-chip"
-            aria-pressed={candidate.name === axis.name}
-            onClick={() => setAxisName(candidate.name)}
-          >
-            {candidate.name}
-          </button>
-        ))}
-      </fieldset>
       <div class="rr-table-scroll">
         <table class="rr-matrix">
-          <caption>
-            {axis.name}: {axisQuestion(axis)}
+          <caption class="rr-visually-hidden">
+            Risks in each subdomain by {axis.name.toLowerCase()}
           </caption>
           <thead>
+            <tr class="rr-matrix-axis">
+              <td />
+              <td colSpan={values.length}>
+                <fieldset class="rr-axis-switch">
+                  <legend>Causal factor</legend>
+                  {causalTaxonomy.map((candidate) => (
+                    <button
+                      key={candidate.name}
+                      type="button"
+                      class="rr-chip"
+                      aria-pressed={candidate.name === axis.name}
+                      onClick={() => setAxisName(candidate.name)}
+                    >
+                      {candidate.name}
+                    </button>
+                  ))}
+                </fieldset>
+                <p>{axisQuestion(axis)}</p>
+              </td>
+              <td />
+            </tr>
             <tr>
               <th scope="col">Subdomain</th>
               {values.map((value) => (
@@ -157,11 +164,15 @@ function ValueHeading({
 }) {
   const define = useDefine();
   if (value === null) {
-    return <th scope="col">Not coded</th>;
+    return (
+      <th scope="col" class="rr-matrix-value">
+        Not coded
+      </th>
+    );
   }
   const description = axis.values.find((v) => v.name === value)?.description;
   return (
-    <th scope="col">
+    <th scope="col" class="rr-matrix-value">
       <span
         class="rr-help"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: focus shows the value's definition

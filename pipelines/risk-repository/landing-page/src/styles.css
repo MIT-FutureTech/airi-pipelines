@@ -636,6 +636,15 @@
   font-weight: 700;
 }
 
+.rr .rr-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .rr .rr-table-scroll {
   overflow-x: auto;
 }
@@ -645,13 +654,6 @@
   min-width: 640px;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
-}
-
-.rr .rr-matrix caption {
-  padding: 0 0 8px;
-  font-size: 18px;
-  font-weight: 700;
-  text-align: left;
 }
 
 .rr .rr-matrix th,
@@ -681,7 +683,7 @@
 }
 
 .rr .rr-matrix-name,
-.rr .rr-matrix td button {
+.rr .rr-matrix tbody td button {
   width: 100%;
   margin: 0;
   padding: 8px;
@@ -698,7 +700,7 @@
 }
 
 .rr .rr-matrix-name:hover,
-.rr .rr-matrix td button:hover {
+.rr .rr-matrix tbody td button:hover {
   text-decoration: underline;
 }
 
@@ -708,7 +710,7 @@
   font-weight: 600;
 }
 
-.rr .rr-matrix td:has(button) {
+.rr .rr-matrix tbody td:has(button) {
   padding: 0;
 }
 
@@ -718,6 +720,27 @@
 
 .rr .rr-matrix-total {
   font-weight: 700;
+}
+
+.rr .rr-matrix-axis td {
+  min-width: 0;
+  border-bottom: 0;
+  font-weight: 400;
+}
+
+.rr .rr-matrix-axis td[colspan] {
+  padding: 12px 8px 4px;
+  border-radius: 10px 10px 0 0;
+  background: var(--rr-canvas);
+  text-align: left;
+}
+
+.rr .rr-matrix-axis p {
+  margin: 8px 0 0;
+}
+
+.rr .rr-matrix thead .rr-matrix-value {
+  background: var(--rr-canvas);
 }
 
 .rr .rr-help {
