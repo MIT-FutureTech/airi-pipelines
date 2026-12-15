@@ -45,7 +45,11 @@ export function DomainBreakdown({
       <ul class="rr-breakdown-legend" aria-label="Results by domain">
         {parts.map((part) => (
           <li key={part.code} class={part.style}>
-            <button type="button" onClick={() => onPick(part.code)}>
+            <button
+              type="button"
+              class="rr-chip"
+              onClick={() => onPick(part.code)}
+            >
               {part.name} <b>{part.count.toLocaleString()}</b>
             </button>
           </li>

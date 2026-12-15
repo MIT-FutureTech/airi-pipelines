@@ -378,7 +378,7 @@
 .rr .rr-breakdown-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -388,31 +388,20 @@
   margin: 0;
 }
 
-.rr .rr-breakdown-legend button {
+.rr .rr-breakdown-legend .rr-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  margin: 0;
-  padding: 2px 0;
-  border: 0;
-  background: none;
-  color: var(--rr-ink);
-  font: inherit;
   text-align: left;
-  cursor: pointer;
 }
 
-.rr .rr-breakdown-legend button::before {
+.rr .rr-breakdown-legend .rr-chip::before {
   content: "";
   flex: none;
   width: 12px;
   height: 12px;
   border-radius: 50%;
   background: var(--rr-domain);
-}
-
-.rr .rr-breakdown-legend button:hover {
-  text-decoration: underline;
 }
 
 .rr .rr-link {
