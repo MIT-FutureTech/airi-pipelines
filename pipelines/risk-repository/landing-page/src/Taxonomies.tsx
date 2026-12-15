@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import type { CausalAxis, Domain } from "./data";
+import type { CausalAxis, Domain, Subdomain } from "./data";
 import { axisQuestion, domainTerms } from "./taxonomy";
 import { usePageData } from "./usePageData";
 
@@ -39,57 +39,119 @@ export function DomainTaxonomy({ dataUrl }: { dataUrl: string }) {
   if (state.status !== "loaded") {
     return <LoadStatus failed={state.status === "failed"} />;
   }
-  return <DomainTiles taxonomy={state.data.domain_taxonomy} />;
+  return <DomainList taxonomy={state.data.domain_taxonomy} />;
 }
 
-function DomainTiles({ taxonomy }: { taxonomy: Domain[] }) {
-  const [chosen, setChosen] = useState<string | null>(null);
+function DomainList({ taxonomy }: { taxonomy: Domain[] }) {
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const terms = domainTerms(taxonomy);
-  const domain = taxonomy.find((candidate) => candidate.code === chosen);
-  const named = (candidate: Domain) =>
-    candidate.subdomains.filter((subdomain) => !subdomain.code.endsWith(".X"));
+  const codes = taxonomy.flatMap((domain) =>
+    namedSubdomains(domain).map((subdomain) => subdomain.code),
+  );
+  const allOpen = codes.every((code) => open.has(code));
+  const [left, right] = balancedHalves(taxonomy);
+
+  function toggle(code: string, isOpen: boolean) {
+    setOpen((current) => {
+      const next = new Set(current);
+      if (isOpen) {
+        next.add(code);
+      } else {
+        next.delete(code);
+      }
+      return next;
+    });
+  }
+
+  const card = (domain: Domain) => {
+    const description = terms.get(domain.code)?.description;
+    if (description === undefined) {
+      throw new Error(`Domain ${domain.code} has no description`);
+    }
+    return (
+      <DomainCard
+        key={domain.code}
+        domain={domain}
+        description={description}
+        open={open}
+        onToggle={toggle}
+      />
+    );
+  };
+
   return (
     <div class="rr-domains">
-      <div class="rr-domain-tiles">
-        {taxonomy.map((candidate) => (
-          <button
-            key={candidate.code}
-            type="button"
-            class={`rr-domain-tile rr-domain-${candidate.code}`}
-            aria-pressed={candidate.code === chosen}
-            onClick={() =>
-              setChosen(candidate.code === chosen ? null : candidate.code)
-            }
-          >
-            <b>
-              {candidate.code}. {candidate.name}
-            </b>
-            <span>{named(candidate).length} subdomains</span>
-          </button>
-        ))}
+      <button
+        type="button"
+        class="rr-link"
+        onClick={() => setOpen(allOpen ? new Set() : new Set(codes))}
+      >
+        {allOpen ? "Hide all definitions" : "Show all definitions"}
+      </button>
+      <div class="rr-domain-columns">
+        <div class="rr-domain-column">{left.map(card)}</div>
+        <div class="rr-domain-column">{right.map(card)}</div>
       </div>
-      {domain === undefined ? (
-        <p class="rr-domains-hint">Select a domain to see its subdomains.</p>
-      ) : (
-        <div class={`rr-domain-detail rr-domain-${domain.code}`}>
-          <h4>
-            {domain.code}. {domain.name}
-          </h4>
-          <p>{terms.get(domain.code)?.description}</p>
-          <dl>
-            {named(domain).map((subdomain) => (
-              <div key={subdomain.code}>
-                <dt>
-                  {subdomain.code} {subdomain.name}
-                </dt>
-                <dd>{subdomain.description}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      )}
     </div>
   );
+}
+
+interface DomainCardProps {
+  domain: Domain;
+  description: string;
+  open: ReadonlySet<string>;
+  onToggle: (code: string, isOpen: boolean) => void;
+}
+
+function DomainCard({ domain, description, open, onToggle }: DomainCardProps) {
+  return (
+    <div class={`rr-domain-card rr-domain-${domain.code}`}>
+      <h4>
+        {domain.code}. {domain.name}
+      </h4>
+      <p>{description}</p>
+      {namedSubdomains(domain).map((subdomain) => (
+        <details
+          key={subdomain.code}
+          open={open.has(subdomain.code)}
+          onToggle={(event) =>
+            onToggle(subdomain.code, event.currentTarget.open)
+          }
+        >
+          <summary>
+            <span>
+              <span class="rr-row-code">{subdomain.code}</span> {subdomain.name}
+            </span>
+          </summary>
+          <p>{subdomain.description}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+function namedSubdomains(domain: Domain): Subdomain[] {
+  return domain.subdomains.filter(
+    (subdomain) => !subdomain.code.endsWith(".X"),
+  );
+}
+
+/** Split the domains, in order, into two columns of about equal length. */
+function balancedHalves(taxonomy: Domain[]): [Domain[], Domain[]] {
+  const lengths = taxonomy.map((domain) => 2 + namedSubdomains(domain).length);
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  let split = 0;
+  let before = 0;
+  for (const [index, length] of lengths.entries()) {
+    if (
+      Math.abs(total - 2 * (before + length)) > Math.abs(total - 2 * before)
+    ) {
+      break;
+    }
+    before += length;
+    split = index + 1;
+  }
+  return [taxonomy.slice(0, split), taxonomy.slice(split)];
 }
 
 function LoadStatus({ failed }: { failed: boolean }) {
