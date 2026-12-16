@@ -33,6 +33,34 @@ const DOMAIN_DESCRIPTIONS = new Map([
   ],
 ]);
 
+/** Short subdomain names for labels where space is tight. */
+const SUBDOMAIN_SHORT_NAMES = new Map([
+  ["1.1", "Discrimination"],
+  ["1.2", "Toxic content"],
+  ["1.3", "Unequal performance"],
+  ["2.1", "Loss of privacy"],
+  ["2.2", "AI security vulnerabilities"],
+  ["3.1", "False information"],
+  ["3.2", "Loss of consensus reality"],
+  ["4.1", "Disinformation & influence"],
+  ["4.2", "AI weapons & cyberattacks"],
+  ["4.3", "AI fraud & scams"],
+  ["5.1", "Overreliance & unsafe use"],
+  ["5.2", "Loss of human agency"],
+  ["6.1", "Power centralization"],
+  ["6.2", "Inequality & unemployment"],
+  ["6.3", "Devaluation of human creativity"],
+  ["6.4", "Competitive dynamics"],
+  ["6.5", "Governance failure"],
+  ["6.6", "Environmental harm"],
+  ["7.1", "AI misalignment"],
+  ["7.2", "Dangerous capabilities"],
+  ["7.3", "Capability & robustness"],
+  ["7.4", "Transparency & interpretability"],
+  ["7.5", "AI welfare"],
+  ["7.6", "Multi-agent risks"],
+]);
+
 const AXIS_QUESTIONS = new Map([
   ["Entity", "Who or what causes the risk?"],
   ["Intent", "Is the risk an expected outcome of pursuing a goal?"],
@@ -68,6 +96,7 @@ export function causalDescription(
 export interface DomainTerm {
   code: string;
   name: string;
+  shortName: string;
   description: string;
 }
 
@@ -81,26 +110,51 @@ export function domainTerms(taxonomy: Domain[]): Map<string, DomainTerm> {
     terms.set(domain.code, {
       code: domain.code,
       name: domain.name,
+      shortName: domain.name,
       description,
     });
     for (const subdomain of domain.subdomains) {
-      terms.set(subdomain.code, subdomain);
+      terms.set(subdomain.code, {
+        ...subdomain,
+        shortName: subdomainShortName(subdomain.code),
+      });
     }
   }
   terms.set(NOT_CODED, {
     code: NOT_CODED,
     name: "Not coded by domain",
+    shortName: "Not coded by domain",
     description: "Risks that were not classified with the Domain Taxonomy.",
   });
   return terms;
 }
 
+function subdomainShortName(code: string): string {
+  if (code.endsWith(".X")) {
+    return "Not elsewhere classified";
+  }
+  const shortName = SUBDOMAIN_SHORT_NAMES.get(code);
+  if (shortName === undefined) {
+    throw new Error(`Subdomain ${code} has no short name`);
+  }
+  return shortName;
+}
+
 /** How a term reads on its own, such as "6.5 Governance failure". */
 export function termLabel(term: DomainTerm): string {
+  return label(term, term.name);
+}
+
+/** A term's label with its short name, such as "6.2 Inequality & unemployment". */
+export function shortTermLabel(term: DomainTerm): string {
+  return label(term, term.shortName);
+}
+
+function label(term: DomainTerm, name: string): string {
   if (term.code === NOT_CODED) {
-    return term.name;
+    return name;
   }
   return term.code.includes(".")
-    ? `${term.code} ${term.name}`
-    : `${term.code}. ${term.name}`;
+    ? `${term.code} ${name}`
+    : `${term.code}. ${name}`;
 }
