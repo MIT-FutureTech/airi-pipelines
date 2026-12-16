@@ -1,5 +1,6 @@
 import { render } from "preact";
 import { Database } from "./Database";
+import { nameDownloads } from "./download";
 import "./styles.css";
 import { CausalTaxonomy, DomainTaxonomy } from "./Taxonomies";
 
@@ -22,3 +23,5 @@ for (const element of document.querySelectorAll<HTMLElement>(
     throw new Error(`Unknown risk repository widget: ${widget}`);
   }
 }
+
+nameDownloads(document);
