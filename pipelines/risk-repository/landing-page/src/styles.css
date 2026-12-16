@@ -357,6 +357,11 @@
   font-weight: 400;
 }
 
+.rr .rr-unclassified {
+  max-width: 70ch;
+  margin: 0;
+}
+
 .rr .rr-breakdown {
   display: grid;
   gap: 10px;

@@ -5,14 +5,19 @@ import {
   causalKey,
   countBySubdomainAndCause,
   type Filters,
+  filterRisks,
+  isFullyClassified,
   NOT_CODED,
   type Risk,
 } from "./search";
 import { useDefine } from "./Tooltip";
 import { axisQuestion, type DomainTerm, termLabel } from "./taxonomy";
+import { UnclassifiedToggle } from "./UnclassifiedToggle";
 
 interface OverviewProps {
   risks: Risk[];
+  showUnclassified: boolean;
+  onToggleUnclassified: () => void;
   filters: Filters;
   causalTaxonomy: CausalAxis[];
   domainTaxonomy: Domain[];
@@ -24,6 +29,8 @@ interface OverviewProps {
 /** Every subdomain against the values of one causal factor. */
 export function Overview({
   risks,
+  showUnclassified,
+  onToggleUnclassified,
   filters,
   causalTaxonomy,
   domainTaxonomy,
@@ -37,13 +44,26 @@ export function Overview({
     throw new Error(`Unknown causal axis: ${axisName}`);
   }
   const key = causalKey(axis.name);
+  const pool = useMemo(
+    () => (showUnclassified ? risks : risks.filter(isFullyClassified)),
+    [risks, showUnclassified],
+  );
   const counts = useMemo(
-    () => countBySubdomainAndCause(risks, filters, key),
+    () => countBySubdomainAndCause(pool, filters, key),
+    [pool, filters, key],
+  );
+  const unclassifiedMatches = useMemo(
+    () =>
+      filterRisks(risks, {
+        ...filters,
+        ...causalChange(key, null),
+        domain: null,
+      }).filter((risk) => !isFullyClassified(risk)).length,
     [risks, filters, key],
   );
   const values: (string | null)[] = [
     ...axis.values.map((value) => value.name),
-    null,
+    ...(showUnclassified ? [null] : []),
   ];
   const most = Math.max(
     1,
@@ -62,7 +82,9 @@ export function Overview({
       style: `rr-domain-${domain.code}`,
       rows: domain.subdomains.map((subdomain) => subdomain.code),
     })),
-    { code: NOT_CODED, style: "rr-domain-none", rows: [NOT_CODED] },
+    ...(showUnclassified
+      ? [{ code: NOT_CODED, style: "rr-domain-none", rows: [NOT_CODED] }]
+      : []),
   ];
 
   return (
@@ -80,6 +102,11 @@ export function Overview({
           </button>
         </p>
       )}
+      <UnclassifiedToggle
+        count={unclassifiedMatches}
+        shown={showUnclassified}
+        onToggle={onToggleUnclassified}
+      />
       <div class="rr-table-scroll">
         <table
           class="rr-matrix"

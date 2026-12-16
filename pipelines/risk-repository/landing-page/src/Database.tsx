@@ -11,12 +11,15 @@ import {
   buildRisks,
   type Filters,
   filterRisks,
+  isFullyClassified,
   NO_FILTERS,
+  NOT_CODED,
   rankRisks,
   toWords,
 } from "./search";
 import { TooltipLayer } from "./Tooltip";
 import { domainTerms } from "./taxonomy";
+import { UnclassifiedToggle } from "./UnclassifiedToggle";
 import { usePageData } from "./usePageData";
 
 const PAGE_SIZE = 20;
@@ -42,10 +45,19 @@ function DatabaseView({ data }: { data: PageData }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [page, setPage] = useState(0);
   const [view, setView] = useState<"risks" | "overview">("risks");
+  const [showUnclassified, setShowUnclassified] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const resultsTop = useRef<HTMLElement>(null);
+  const classified = useMemo(() => risks.filter(isFullyClassified), [risks]);
+  const pool = showUnclassified ? risks : classified;
   const results = useMemo(
-    () => rankRisks(filterRisks(risks, filters), filters.query),
+    () => rankRisks(filterRisks(pool, filters), filters.query),
+    [pool, filters],
+  );
+  const unclassifiedMatches = useMemo(
+    () =>
+      filterRisks(risks, filters).filter((risk) => !isFullyClassified(risk))
+        .length,
     [risks, filters],
   );
   const documentCount = new Set(results.map((risk) => risk.document.id)).size;
@@ -60,6 +72,13 @@ function DatabaseView({ data }: { data: PageData }) {
     changeFilters(change);
     setView("risks");
     top.current?.scrollIntoView({ block: "start" });
+  }
+
+  function toggleUnclassified() {
+    if (showUnclassified && filters.domain === NOT_CODED) {
+      changeFilters({ domain: null });
+    }
+    setShowUnclassified(!showUnclassified);
   }
 
   function turnPage(newPage: number) {
@@ -94,6 +113,8 @@ function DatabaseView({ data }: { data: PageData }) {
       {view === "overview" && (
         <Overview
           risks={risks}
+          showUnclassified={showUnclassified}
+          onToggleUnclassified={toggleUnclassified}
           filters={filters}
           causalTaxonomy={data.causal_taxonomy}
           domainTaxonomy={data.domain_taxonomy}
@@ -104,7 +125,8 @@ function DatabaseView({ data }: { data: PageData }) {
       )}
       <div class="rr-database-body" hidden={view !== "risks"}>
         <FilterPanel
-          risks={risks}
+          risks={pool}
+          showUnclassified={showUnclassified}
           filters={filters}
           causalTaxonomy={data.causal_taxonomy}
           domainTaxonomy={data.domain_taxonomy}
@@ -120,6 +142,11 @@ function DatabaseView({ data }: { data: PageData }) {
             riskCount={results.length}
             documentCount={documentCount}
             onChange={changeFilters}
+          />
+          <UnclassifiedToggle
+            count={unclassifiedMatches}
+            shown={showUnclassified}
+            onToggle={toggleUnclassified}
           />
           {filters.domain === null && (
             <DomainBreakdown

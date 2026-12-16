@@ -14,6 +14,7 @@ import { axisQuestion, type DomainTerm } from "./taxonomy";
 
 interface FilterPanelProps {
   risks: Risk[];
+  showUnclassified: boolean;
   filters: Filters;
   causalTaxonomy: CausalAxis[];
   domainTaxonomy: Domain[];
@@ -24,6 +25,7 @@ interface FilterPanelProps {
 
 export function FilterPanel({
   risks,
+  showUnclassified,
   filters,
   causalTaxonomy,
   domainTaxonomy,
@@ -103,16 +105,18 @@ export function FilterPanel({
             ))}
           </div>
         ))}
-        <div class="rr-domain-none">
-          <DomainRow
-            code={NOT_CODED}
-            label="Not coded by domain"
-            description={terms.get(NOT_CODED)?.description ?? ""}
-            count={subdomainCounts.get(NOT_CODED) ?? 0}
-            selected={filters.domain === NOT_CODED}
-            onPick={pickDomain}
-          />
-        </div>
+        {showUnclassified && (
+          <div class="rr-domain-none">
+            <DomainRow
+              code={NOT_CODED}
+              label="Not coded by domain"
+              description={terms.get(NOT_CODED)?.description ?? ""}
+              count={subdomainCounts.get(NOT_CODED) ?? 0}
+              selected={filters.domain === NOT_CODED}
+              onPick={pickDomain}
+            />
+          </div>
+        )}
         <button type="button" class="rr-button rr-panel-done" onClick={close}>
           Show {matchCount.toLocaleString()} risks
         </button>
