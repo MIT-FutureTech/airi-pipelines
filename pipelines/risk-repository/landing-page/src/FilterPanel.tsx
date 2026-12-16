@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "preact/hooks";
-import type { CausalAxis, Domain, Subdomain } from "./data";
+import type { CausalAxis, Domain } from "./data";
 import {
   causalChange,
   causalKey,
@@ -10,7 +10,7 @@ import {
   type Risk,
 } from "./search";
 import { useDefine } from "./Tooltip";
-import { axisQuestion, type DomainTerm } from "./taxonomy";
+import { axisQuestion, type DomainTerm, termLabel } from "./taxonomy";
 
 interface FilterPanelProps {
   risks: Risk[];
@@ -96,7 +96,7 @@ export function FilterPanel({
             {domain.subdomains.map((subdomain) => (
               <SubdomainRow
                 key={subdomain.code}
-                subdomain={subdomain}
+                term={terms.get(subdomain.code)}
                 count={subdomainCounts.get(subdomain.code) ?? 0}
                 widest={widest}
                 selected={filters.domain === subdomain.code}
@@ -207,7 +207,7 @@ function DomainRow({
 }
 
 interface SubdomainRowProps {
-  subdomain: Subdomain;
+  term: DomainTerm | undefined;
   count: number;
   widest: number;
   selected: boolean;
@@ -215,26 +215,26 @@ interface SubdomainRowProps {
 }
 
 function SubdomainRow({
-  subdomain,
+  term,
   count,
   widest,
   selected,
   onPick,
 }: SubdomainRowProps) {
   const define = useDefine();
-  const name = subdomain.code.endsWith(".X")
-    ? "Not elsewhere classified"
-    : subdomain.name;
+  if (term === undefined) {
+    throw new Error("A subdomain row has no term");
+  }
   return (
     <button
       type="button"
       class="rr-row"
       aria-pressed={selected}
-      onClick={() => onPick(subdomain.code)}
-      {...define(`${subdomain.code} ${subdomain.name}`, subdomain.description)}
+      onClick={() => onPick(term.code)}
+      {...define(termLabel(term), term.description)}
     >
       <span class="rr-row-name">
-        <span class="rr-row-code">{subdomain.code}</span> {name}
+        <span class="rr-row-code">{term.code}</span> {term.shortName}
       </span>
       <span class="rr-row-bar" aria-hidden="true">
         <span style={{ width: `${(count / widest) * 100}%` }} />

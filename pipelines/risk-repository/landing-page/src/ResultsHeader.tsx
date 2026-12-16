@@ -6,7 +6,7 @@ import {
   type Filters,
   NO_FILTERS,
 } from "./search";
-import { type DomainTerm, termLabel } from "./taxonomy";
+import { type DomainTerm, shortTermLabel, termLabel } from "./taxonomy";
 
 interface ResultsHeaderProps {
   filters: Filters;
@@ -36,7 +36,7 @@ export function ResultsHeader({
   }
   const applied: AppliedFilter[] = [];
   if (term !== null) {
-    applied.push({ label: termLabel(term), remove: { domain: null } });
+    applied.push({ label: shortTermLabel(term), remove: { domain: null } });
   }
   for (const axis of causalTaxonomy) {
     const key: CausalKey = causalKey(axis.name);

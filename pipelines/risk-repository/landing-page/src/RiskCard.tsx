@@ -8,7 +8,12 @@ import {
   type Risk,
 } from "./search";
 import { useDefine } from "./Tooltip";
-import { causalDescription, type DomainTerm, termLabel } from "./taxonomy";
+import {
+  causalDescription,
+  type DomainTerm,
+  shortTermLabel,
+  termLabel,
+} from "./taxonomy";
 
 const LONG_DESCRIPTION = 320;
 
@@ -78,7 +83,7 @@ export function RiskCard({
               onClick={() => onFilter({ domain: subdomain.code })}
               {...define(termLabel(subdomain), subdomain.description)}
             >
-              {termLabel(subdomain)}
+              {shortTermLabel(subdomain)}
             </button>
           </li>
         )}

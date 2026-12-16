@@ -11,7 +11,12 @@ import {
   type Risk,
 } from "./search";
 import { useDefine } from "./Tooltip";
-import { axisQuestion, type DomainTerm, termLabel } from "./taxonomy";
+import {
+  axisQuestion,
+  type DomainTerm,
+  shortTermLabel,
+  termLabel,
+} from "./taxonomy";
 import { UnclassifiedToggle } from "./UnclassifiedToggle";
 
 interface OverviewProps {
@@ -230,9 +235,7 @@ function MatrixRow({ term, counts, values, most, onOpen }: MatrixRowProps) {
     throw new Error("A matrix row has no term");
   }
   const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
-  const name = term.code.endsWith(".X")
-    ? `${term.code} Not elsewhere classified`
-    : termLabel(term);
+  const name = shortTermLabel(term);
   return (
     <tr>
       <th scope="row">
