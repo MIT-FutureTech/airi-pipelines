@@ -1,0 +1,24 @@
+{
+  "name": "landing-page",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "lint": "biome lint --write",
+    "format": "biome format --write",
+    "typecheck": "tsc --noEmit",
+    "check": "biome check --write && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.4.8",
+    "@preact/preset-vite": "^2.10.6",
+    "typescript": "^7.0.2",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
+  }
+}

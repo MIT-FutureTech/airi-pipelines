@@ -1,0 +1,34 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.4.8/schema.json",
+  "extends": ["../../../biome.base.jsonc"],
+  "vcs": {
+    "root": "../../.."
+  },
+  "files": {
+    // The page data is generated, not source
+    "includes": ["**", "!public/landing-page.json"]
+  },
+  "linter": {
+    "rules": {
+      "style": {
+        // The data file uses snake_case keys, which the code mirrors.
+        "useNamingConvention": {
+          "level": "error",
+          "options": {
+            "strictCase": false,
+            "conventions": [
+              {
+                "selector": { "kind": "objectLiteralProperty" },
+                "formats": ["camelCase", "PascalCase", "snake_case"]
+              },
+              {
+                "selector": { "kind": "typeProperty" },
+                "formats": ["camelCase", "PascalCase", "snake_case"]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}
