@@ -124,6 +124,19 @@ export function filterRisks(risks: Risk[], filters: Filters): Risk[] {
 }
 
 /**
+ * Whether a risk has a domain and a value for every causal factor. "Other"
+ * and "not elsewhere classified" count as values.
+ */
+export function isFullyClassified({ entry }: Risk): boolean {
+  return (
+    entry.domain_code !== null &&
+    entry.entity !== null &&
+    entry.intent !== null &&
+    entry.timing !== null
+  );
+}
+
+/**
  * Put the risks whose names match more of the query first, keeping the order
  * of risks that match equally well.
  */

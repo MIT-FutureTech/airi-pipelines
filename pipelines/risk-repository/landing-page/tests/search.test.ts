@@ -6,6 +6,7 @@ import {
   countBySubdomain,
   countBySubdomainAndCause,
   filterRisks,
+  isFullyClassified,
   NO_FILTERS,
   NOT_CODED,
   rankRisks,
@@ -170,6 +171,38 @@ describe("counting", () => {
 
   it("counts risks without a domain under X", () => {
     expect(countBySubdomain(risks, NO_FILTERS).get(NOT_CODED)).toBe(1);
+  });
+});
+
+describe("isFullyClassified", () => {
+  const classified = {
+    entity: "AI",
+    intent: "Other",
+    timing: "Post-deployment",
+    domain_code: "7",
+    subdomain_code: "7.X",
+  };
+
+  function classifiedWith(fields: Partial<PageEntry>): boolean {
+    const [risk] = buildRisks({
+      ...DATA,
+      entries: [entry({ id: "02.00.01", ...classified, ...fields })],
+    });
+    return isFullyClassified(risk);
+  }
+
+  it("accepts Other and not elsewhere classified as classifications", () => {
+    expect(classifiedWith({})).toBe(true);
+  });
+
+  it("rejects risks without a domain", () => {
+    expect(classifiedWith({ domain_code: null, subdomain_code: null })).toBe(
+      false,
+    );
+  });
+
+  it("rejects risks missing any causal value", () => {
+    expect(classifiedWith({ timing: null })).toBe(false);
   });
 });
 
