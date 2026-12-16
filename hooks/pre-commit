@@ -32,6 +32,18 @@ then
     npm run typecheck || exit 1
 fi
 
+# risk-repository landing page
+if git diff --cached --name-only | grep -q '^pipelines/risk-repository/landing-page/'
+then
+    cd "$(git rev-parse --show-toplevel)/pipelines/risk-repository/landing-page" || exit 1
+
+    echo "landing-page: running biome..."
+    npx @biomejs/biome check --staged --files-ignore-unknown=true --no-errors-on-unmatched || exit 1
+
+    echo "landing-page: running typecheck..."
+    npm run typecheck || exit 1
+fi
+
 # org-mitigations reviewer
 if git diff --cached --name-only | grep -q '^pipelines/org-mitigations/reviewer/'
 then
