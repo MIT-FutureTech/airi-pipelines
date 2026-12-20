@@ -59,6 +59,10 @@ class OpenRouterClient(OpenAIClient):
         return {"cache_control": {"type": "ephemeral", "ttl": self._prompt_cache_ttl}}
 
     @override
+    def _uses_prompt_cache_key(self) -> bool:
+        return self._prompt_cache_ttl is not None
+
+    @override
     def _extract_usage(self, usage: ResponseUsage | None) -> TokenUsage | None:
         token_usage = super()._extract_usage(usage)
         if token_usage is None:

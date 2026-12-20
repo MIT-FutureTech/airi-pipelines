@@ -1,7 +1,9 @@
+from collections.abc import AsyncGenerator
 from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from openai import Omit
 from pydantic import BaseModel
 
 from toolbox.llm import Message, OpenRouterClient
@@ -109,6 +111,61 @@ class TestPromptCache:
             assert mock_parse.call_args.kwargs["extra_body"] == {
                 "cache_control": {"type": "ephemeral", "ttl": "5m"}
             }
+
+
+class TestPromptCacheKey:
+    @pytest.fixture
+    async def caching_client(self) -> AsyncGenerator[OpenRouterClient]:
+        async with OpenRouterClient(
+            api_key=FAKE_API_KEY,
+            model=FAKE_MODEL,
+            rate_limit_rps=10.0,
+            prompt_cache_ttl="1h",
+        ) as client:
+            mock_create = AsyncMock(return_value=make_unstructured_response("Hello!"))
+            with patch.object(client._client.responses, "create", mock_create):
+                yield client
+
+    async def test_sends_no_key_by_default(self) -> None:
+        response = make_unstructured_response("Hello!")
+        async with make_mock_openai_client(OpenRouterClient, [response]) as client:
+            await client.generate([Message(role="user", content="Hi")])
+
+            mock_create = cast(AsyncMock, client._client.responses.create)
+            assert isinstance(mock_create.call_args.kwargs["prompt_cache_key"], Omit)
+
+    async def test_gives_every_turn_of_a_conversation_the_same_key(
+        self,
+        caching_client: OpenRouterClient,
+    ) -> None:
+        first_turn = [
+            Message(role="system", content="Translate into English."),
+            Message(role="user", content="Bonjour"),
+        ]
+        second_turn = [
+            *first_turn,
+            Message(role="assistant", content="Hello"),
+            Message(role="user", content="Merci"),
+        ]
+        await caching_client.generate(first_turn)
+        await caching_client.generate(second_turn)
+
+        mock_create = cast(AsyncMock, caching_client._client.responses.create)
+        keys = [call.kwargs["prompt_cache_key"] for call in mock_create.call_args_list]
+        assert isinstance(keys[0], str)
+        assert keys[0] == keys[1]
+
+    async def test_gives_conversations_with_different_openings_different_keys(
+        self,
+        caching_client: OpenRouterClient,
+    ) -> None:
+        system = Message(role="system", content="Translate into English.")
+        await caching_client.generate([system, Message(role="user", content="Bonjour")])
+        await caching_client.generate([system, Message(role="user", content="Merci")])
+
+        mock_create = cast(AsyncMock, caching_client._client.responses.create)
+        keys = [call.kwargs["prompt_cache_key"] for call in mock_create.call_args_list]
+        assert keys[0] != keys[1]
 
 
 @pytest.mark.network

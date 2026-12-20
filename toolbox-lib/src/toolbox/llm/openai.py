@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import logging
 from collections.abc import Sequence
@@ -120,6 +121,7 @@ class OpenAIClient(LLMClient):
             reasoning=_to_api_reasoning(self._reasoning_effort),
             max_output_tokens=self._output_token_limit,
             text={"format": {"type": "text"}},
+            prompt_cache_key=self._prompt_cache_key(messages),
             extra_body=self._extra_body(),
         )
         return TextResult(
@@ -146,6 +148,7 @@ class OpenAIClient(LLMClient):
                 reasoning=_to_api_reasoning(self._reasoning_effort),
                 max_output_tokens=self._output_token_limit,
                 text_format=schema,
+                prompt_cache_key=self._prompt_cache_key(messages),
                 extra_body=self._extra_body(),
             )
         except ValidationError as error:
@@ -189,6 +192,16 @@ class OpenAIClient(LLMClient):
 
     def _extra_body(self) -> dict[str, object] | None:
         return None
+
+    def _uses_prompt_cache_key(self) -> bool:
+        return False
+
+    def _prompt_cache_key(self, messages: Sequence[Message]) -> str | Omit:
+        if not self._uses_prompt_cache_key():
+            return omit
+        system = next((m.content for m in messages if m.role == "system"), "")
+        first = next((m.content for m in messages if m.role != "system"), "")
+        return hashlib.sha256(json.dumps([system, first]).encode()).hexdigest()
 
     def _extract_usage(self, usage: ResponseUsage | None) -> TokenUsage | None:
         if usage is None:
