@@ -109,10 +109,11 @@ def make_structured_response[T: BaseModel](
 
 
 @asynccontextmanager
-async def make_mock_openai_client(
+async def make_mock_openai_client[C: OpenAIClient](
+    client_type: type[C],
     responses: Sequence[Response | Exception],
-) -> AsyncGenerator[OpenAIClient]:
-    async with OpenAIClient(
+) -> AsyncGenerator[C]:
+    async with client_type(
         api_key=FAKE_API_KEY,
         model=FAKE_MODEL,
         rate_limit_rps=10.0,
@@ -131,9 +132,10 @@ async def make_mock_openai_client(
 
 
 @asynccontextmanager
-async def make_http_mock_openai_client(
+async def make_http_mock_openai_client[C: OpenAIClient](
+    client_type: type[C],
     response_bodies: Sequence[dict[str, Any]],
-) -> AsyncGenerator[OpenAIClient]:
+) -> AsyncGenerator[C]:
     """Serves each JSON body over HTTP, so the SDK parses it as it would a real response."""
     remaining_bodies = iter(response_bodies)
 
@@ -141,7 +143,7 @@ async def make_http_mock_openai_client(
         return httpx2.Response(200, json=next(remaining_bodies))
 
     async with (
-        OpenAIClient(
+        client_type(
             api_key=FAKE_API_KEY,
             model=FAKE_MODEL,
             rate_limit_rps=10.0,

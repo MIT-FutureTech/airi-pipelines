@@ -44,7 +44,7 @@ TRUNCATED_RESPONSE_ERROR = ValidationError.from_exception_data(
 class TestGenerate:
     async def test_returns_text_result(self) -> None:
         response = make_unstructured_response("Hello!", input_tokens=5, output_tokens=2)
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             result = await client.generate(
                 [Message(role="user", content="Hi")],
             )
@@ -57,7 +57,7 @@ class TestGenerate:
 
     async def test_passes_temperature_and_max_tokens(self) -> None:
         response = make_unstructured_response("ok")
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             client._temperature = 0.5
             client._output_token_limit = 200
             await client.generate([Message(role="user", content="test")])
@@ -69,7 +69,7 @@ class TestGenerate:
 
     async def test_passes_reasoning_effort(self) -> None:
         response = make_unstructured_response("ok")
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             client._reasoning_effort = "medium"
             await client.generate([Message(role="user", content="test")])
 
@@ -78,7 +78,7 @@ class TestGenerate:
 
     async def test_omits_reasoning_by_default(self) -> None:
         response = make_unstructured_response("ok")
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             await client.generate([Message(role="user", content="test")])
 
             mock_create = cast(AsyncMock, client._client.responses.create)
@@ -86,7 +86,7 @@ class TestGenerate:
 
     async def test_handles_empty_text_string(self) -> None:
         response = make_unstructured_response("")
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             result = await client.generate(
                 [Message(role="user", content="Hi")],
             )
@@ -96,7 +96,7 @@ class TestGenerate:
     async def test_handles_empty_output_list(self) -> None:
         response = make_unstructured_response("")
         response.output = []
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             result = await client.generate(
                 [Message(role="user", content="Hi")],
             )
@@ -110,7 +110,7 @@ class TestGenerate:
             body=None,
         )
         response = make_unstructured_response("ok")
-        async with make_mock_openai_client([error, response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [error, response]) as client:
             result = await client.generate([Message(role="user", content="Hi")])
 
             mock_create = cast(AsyncMock, client._client.responses.create)
@@ -121,7 +121,7 @@ class TestGenerate:
 class TestGenerateStructured:
     async def test_passes_temperature_and_max_tokens(self) -> None:
         response = make_structured_response(SENTIMENT_RESPONSE)
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             client._temperature = 0.5
             client._output_token_limit = 200
             await client.generate_structured(
@@ -136,7 +136,7 @@ class TestGenerateStructured:
 
     async def test_passes_reasoning_effort(self) -> None:
         response = make_structured_response(SENTIMENT_RESPONSE)
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             client._reasoning_effort = "medium"
             await client.generate_structured(
                 messages=[Message(role="user", content="test")],
@@ -148,7 +148,7 @@ class TestGenerateStructured:
 
     async def test_sends_json_schema_response_format(self) -> None:
         response = make_structured_response(SENTIMENT_RESPONSE)
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             await client.generate_structured(
                 messages=[Message(role="user", content="test")],
                 schema=Sentiment,
@@ -159,7 +159,7 @@ class TestGenerateStructured:
 
     async def test_returns_parsed_model(self) -> None:
         response = make_structured_response(SENTIMENT_RESPONSE)
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             result = await client.generate_structured(
                 [Message(role="user", content="I love this!")],
                 Sentiment,
@@ -179,7 +179,9 @@ class TestGenerateStructured:
         content0.parsed = None
         response1 = make_structured_response(SENTIMENT_RESPONSE)
 
-        async with make_mock_openai_client([response0, response1]) as client:
+        async with make_mock_openai_client(
+            OpenAIClient, [response0, response1]
+        ) as client:
             result = await client.generate_structured(
                 [Message(role="user", content="I love this!")],
                 Sentiment,
@@ -195,7 +197,8 @@ class TestGenerateStructured:
     async def test_retries_if_the_response_does_not_match_the_schema(self) -> None:
         response = make_structured_response(SENTIMENT_RESPONSE)
         async with make_mock_openai_client(
-            [TRUNCATED_RESPONSE_ERROR, response]
+            OpenAIClient,
+            [TRUNCATED_RESPONSE_ERROR, response],
         ) as client:
             result = await client.generate_structured(
                 [Message(role="user", content="I love this!")],
@@ -209,7 +212,9 @@ class TestGenerateStructured:
     async def test_raises_an_invalid_response_error_if_no_response_matches(
         self,
     ) -> None:
-        async with make_mock_openai_client([TRUNCATED_RESPONSE_ERROR] * 5) as client:
+        async with make_mock_openai_client(
+            OpenAIClient, [TRUNCATED_RESPONSE_ERROR] * 5
+        ) as client:
             with pytest.raises(ToolboxLLMInvalidResponseError, match="Sentiment"):
                 await client.generate_structured(
                     [Message(role="user", content="I love this!")],
@@ -229,7 +234,7 @@ def _openrouter_response_body(text: str, *, cost_usd: float) -> dict[str, Any]:
 class TestCost:
     async def test_returns_the_cost_openrouter_reports(self) -> None:
         body = _openrouter_response_body("Hello!", cost_usd=0.0123)
-        async with make_http_mock_openai_client([body]) as client:
+        async with make_http_mock_openai_client(OpenAIClient, [body]) as client:
             result = await client.generate([Message(role="user", content="Hi")])
 
             assert result.usage is not None
@@ -238,7 +243,7 @@ class TestCost:
     async def test_returns_the_cost_when_a_token_count_is_null(self) -> None:
         body = _openrouter_response_body("Hello!", cost_usd=0.0123)
         body["usage"]["input_tokens_details"]["cached_tokens"] = None
-        async with make_http_mock_openai_client([body]) as client:
+        async with make_http_mock_openai_client(OpenAIClient, [body]) as client:
             result = await client.generate([Message(role="user", content="Hi")])
 
             assert result.usage is not None
@@ -246,7 +251,7 @@ class TestCost:
 
     async def test_returns_no_cost_when_the_provider_omits_it(self) -> None:
         body = make_unstructured_response("Hello!").model_dump(mode="json")
-        async with make_http_mock_openai_client([body]) as client:
+        async with make_http_mock_openai_client(OpenAIClient, [body]) as client:
             result = await client.generate([Message(role="user", content="Hi")])
 
             assert result.usage is not None
@@ -256,7 +261,7 @@ class TestCost:
         body = _openrouter_response_body(
             SENTIMENT_RESPONSE.model_dump_json(), cost_usd=0.0123
         )
-        async with make_http_mock_openai_client([body]) as client:
+        async with make_http_mock_openai_client(OpenAIClient, [body]) as client:
             result = await client.generate_structured(
                 [Message(role="user", content="I love this!")],
                 Sentiment,
@@ -272,7 +277,7 @@ class TestCacheTokens:
         body = make_unstructured_response("Hello!").model_dump(mode="json")
         body["usage"]["input_tokens_details"]["cached_tokens"] = 1200
         body["usage"]["input_tokens_details"]["cache_write_tokens"] = 300
-        async with make_http_mock_openai_client([body]) as client:
+        async with make_http_mock_openai_client(OpenAIClient, [body]) as client:
             result = await client.generate([Message(role="user", content="Hi")])
 
             assert result.usage is not None
@@ -283,7 +288,7 @@ class TestCacheTokens:
         body = make_unstructured_response("Hello!").model_dump(mode="json")
         body["usage"]["input_tokens_details"]["cached_tokens"] = None
         body["usage"]["input_tokens_details"]["cache_write_tokens"] = None
-        async with make_http_mock_openai_client([body]) as client:
+        async with make_http_mock_openai_client(OpenAIClient, [body]) as client:
             result = await client.generate([Message(role="user", content="Hi")])
 
             assert result.usage is not None
@@ -294,7 +299,7 @@ class TestCacheTokens:
 class TestMessageContent:
     async def test_sends_a_message_without_files_as_text(self) -> None:
         response = make_unstructured_response("ok")
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             await client.generate([Message(role="user", content="Hi")])
 
             mock_create = cast(AsyncMock, client._client.responses.create)
@@ -307,7 +312,7 @@ class TestMessageContent:
             PdfFile(filename="first.pdf", content=b"%PDF-first"),
             PdfFile(filename="second.pdf", content=b"%PDF-second"),
         )
-        async with make_mock_openai_client([response]) as client:
+        async with make_mock_openai_client(OpenAIClient, [response]) as client:
             await client.generate_structured(
                 [Message(role="user", content="Summarize these", files=files)],
                 Sentiment,
@@ -339,7 +344,7 @@ class TestMessageContent:
         parsed = make_structured_response(SENTIMENT_RESPONSE)
         file = PdfFile(filename="scan.pdf", content=b"%PDF\xff\xfe")
 
-        async with make_mock_openai_client([unparsed, parsed]) as client:
+        async with make_mock_openai_client(OpenAIClient, [unparsed, parsed]) as client:
             result = await client.generate_structured(
                 [Message(role="user", content="Rate this", files=(file,))],
                 Sentiment,
