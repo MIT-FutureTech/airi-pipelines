@@ -7,10 +7,12 @@ from openai import Omit
 from pydantic import BaseModel
 
 from toolbox.llm import Message, OpenRouterClient
+from toolbox.llm.open_router import PromptCacheTtl
 
 from .helpers import (
     FAKE_API_KEY,
     FAKE_MODEL,
+    make_cacheable_messages,
     make_http_mock_openai_client,
     make_mock_openai_client,
     make_structured_response,
@@ -201,3 +203,43 @@ class TestGenerateNetwork:
         assert result.usage is not None
         assert result.usage.cost_usd is not None
         assert result.usage.cost_usd > 0
+
+
+@pytest.mark.network
+class TestPromptCacheNetwork:
+    @pytest.mark.parametrize("ttl", ["5m", "1h"])
+    async def test_anthropic_writes_the_cache_then_reads_it(
+        self,
+        ttl: PromptCacheTtl,
+    ) -> None:
+        messages = make_cacheable_messages()
+        async with OpenRouterClient(
+            model="anthropic/claude-haiku-5.5",
+            rate_limit_rps=1,
+            prompt_cache_ttl=ttl,
+        ) as client:
+            first = await client.generate(messages)
+            second = await client.generate(messages)
+
+        assert first.usage is not None
+        assert first.usage.cache_write_tokens is not None
+        assert first.usage.cache_write_tokens > 0
+        assert first.usage.input_tokens >= first.usage.cache_write_tokens
+        assert second.usage is not None
+        assert second.usage.cache_read_tokens is not None
+        assert second.usage.cache_read_tokens > 0
+        assert second.usage.input_tokens >= second.usage.cache_read_tokens
+
+    @pytest.mark.parametrize(
+        "model",
+        ["openai/gpt-6-luna", "google/gemini-3.8-flash", "deepseek/deepseek-v4-flash"],
+    )
+    async def test_reports_cache_reads(self, model: str) -> None:
+        messages = make_cacheable_messages()
+        async with OpenRouterClient(model=model, rate_limit_rps=1) as client:
+            await client.generate(messages)
+            result = await client.generate(messages)
+
+        assert result.usage is not None
+        assert result.usage.cache_read_tokens is not None
+        assert result.usage.input_tokens >= result.usage.cache_read_tokens

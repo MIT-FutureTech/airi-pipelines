@@ -1,3 +1,4 @@
+import uuid
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from typing import Any, cast
@@ -21,10 +22,22 @@ from openai.types.responses.response_usage import (
 from pydantic import BaseModel
 from tenacity import Retrying, wait_none
 
+from toolbox.llm.data_types import Message
 from toolbox.llm.openai import OpenAIClient
 
 FAKE_API_KEY = "sk-fake-key"
 FAKE_MODEL = "test-model"
+
+
+def make_cacheable_messages() -> list[Message]:
+    # Construct a system prompt long enough for any provider to cache. Make it
+    # unique to avoid unexpected cache hits.
+    repeat_count = 400
+    facts = "\n".join(f"Fact {i}: {i} squared is {i * i}." for i in range(repeat_count))
+    return [
+        Message(role="system", content=f"Test run {uuid.uuid4()}.\n{facts}"),
+        Message(role="user", content="Reply with the word OK."),
+    ]
 
 
 def make_unstructured_response(

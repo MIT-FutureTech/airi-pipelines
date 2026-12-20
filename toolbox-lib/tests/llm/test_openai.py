@@ -15,6 +15,7 @@ from toolbox.llm import (
 
 from .helpers import (
     FAKE_MODEL,
+    make_cacheable_messages,
     make_http_mock_openai_client,
     make_mock_openai_client,
     make_structured_response,
@@ -335,3 +336,16 @@ class TestGenerateNetwork:
 
         assert result.value.city.lower() == "paris"
         assert result.value.country.lower() == "france"
+
+    async def test_reports_cache_tokens(self, client: OpenAIClient) -> None:
+        messages = make_cacheable_messages()
+        async with client:
+            await client.generate(messages)
+            result = await client.generate(messages)
+
+        assert result.usage is not None
+        assert result.usage.cache_read_tokens is not None
+        assert result.usage.cache_write_tokens is not None
+        assert result.usage.input_tokens >= (
+            result.usage.cache_read_tokens + result.usage.cache_write_tokens
+        )
