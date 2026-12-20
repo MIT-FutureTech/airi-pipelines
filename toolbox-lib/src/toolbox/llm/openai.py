@@ -124,7 +124,7 @@ class OpenAIClient(LLMClient):
         return TextResult(
             text=response.output_text,
             model=response.model,
-            usage=_extract_usage(response.usage),
+            usage=self._extract_usage(response.usage),
         )
 
     @override
@@ -165,7 +165,7 @@ class OpenAIClient(LLMClient):
         return StructuredResult[T](
             value=value,
             model=response.model,
-            usage=_extract_usage(response.usage),
+            usage=self._extract_usage(response.usage),
         )
 
     @override
@@ -184,6 +184,16 @@ class OpenAIClient(LLMClient):
         exc_tb: TracebackType | None,
     ) -> None:
         await self.close()
+
+    def _extract_usage(self, usage: ResponseUsage | None) -> TokenUsage | None:
+        if usage is None:
+            return None
+        return TokenUsage(
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+            cache_read_tokens=usage.input_tokens_details.cached_tokens,
+            cache_write_tokens=usage.input_tokens_details.cache_write_tokens,
+        )
 
 
 def _to_api_messages(messages: Sequence[Message]) -> ResponseInputParam:
@@ -221,17 +231,3 @@ def _to_api_reasoning(effort: ReasoningEffort | None) -> Reasoning | Omit:
     if effort is None:
         return omit
     return Reasoning(effort=effort)
-
-
-def _extract_usage(usage: ResponseUsage | None) -> TokenUsage | None:
-    if usage is None:
-        return None
-    return TokenUsage(
-        input_tokens=usage.input_tokens,
-        output_tokens=usage.output_tokens,
-        # OpenRouter's API adds a `cost` field. OpenAI's SDK keeps it as an
-        # undeclared extra field.
-        cost_usd=getattr(usage, "cost", None),
-        cache_read_tokens=usage.input_tokens_details.cached_tokens,
-        cache_write_tokens=usage.input_tokens_details.cache_write_tokens,
-    )

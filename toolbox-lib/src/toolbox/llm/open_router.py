@@ -1,6 +1,9 @@
 import os
+from typing import override
 
-from toolbox.llm.data_types import ReasoningEffort
+from openai.types.responses import ResponseUsage
+
+from toolbox.llm.data_types import ReasoningEffort, TokenUsage
 from toolbox.llm.openai import OpenAIClient
 
 OPEN_ROUTER_BASE_URL = "https://openrouter.ai/api/v1"
@@ -41,4 +44,15 @@ class OpenRouterClient(OpenAIClient):
             temperature=temperature,
             reasoning_effort=reasoning_effort,
             output_token_limit=output_token_limit,
+        )
+
+    @override
+    def _extract_usage(self, usage: ResponseUsage | None) -> TokenUsage | None:
+        token_usage = super()._extract_usage(usage)
+        if token_usage is None:
+            return None
+        # OpenRouter's API adds a `cost` field. OpenAI's SDK keeps it as an
+        # undeclared extra field.
+        return TokenUsage.model_validate(
+            token_usage.model_dump() | {"cost_usd": getattr(usage, "cost", None)}
         )
