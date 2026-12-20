@@ -267,6 +267,30 @@ class TestCost:
             assert result.usage.cost_usd == 0.0123
 
 
+class TestCacheTokens:
+    async def test_returns_the_cache_reads_and_writes(self) -> None:
+        body = make_unstructured_response("Hello!").model_dump(mode="json")
+        body["usage"]["input_tokens_details"]["cached_tokens"] = 1200
+        body["usage"]["input_tokens_details"]["cache_write_tokens"] = 300
+        async with make_http_mock_openai_client([body]) as client:
+            result = await client.generate([Message(role="user", content="Hi")])
+
+            assert result.usage is not None
+            assert result.usage.cache_read_tokens == 1200
+            assert result.usage.cache_write_tokens == 300
+
+    async def test_returns_no_cache_counts_when_they_are_null(self) -> None:
+        body = make_unstructured_response("Hello!").model_dump(mode="json")
+        body["usage"]["input_tokens_details"]["cached_tokens"] = None
+        body["usage"]["input_tokens_details"]["cache_write_tokens"] = None
+        async with make_http_mock_openai_client([body]) as client:
+            result = await client.generate([Message(role="user", content="Hi")])
+
+            assert result.usage is not None
+            assert result.usage.cache_read_tokens is None
+            assert result.usage.cache_write_tokens is None
+
+
 class TestMessageContent:
     async def test_sends_a_message_without_files_as_text(self) -> None:
         response = make_unstructured_response("ok")

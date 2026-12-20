@@ -232,4 +232,6 @@ def _extract_usage(usage: ResponseUsage | None) -> TokenUsage | None:
         # OpenRouter's API adds a `cost` field. OpenAI's SDK keeps it as an
         # undeclared extra field.
         cost_usd=getattr(usage, "cost", None),
+        cache_read_tokens=usage.input_tokens_details.cached_tokens,
+        cache_write_tokens=usage.input_tokens_details.cache_write_tokens,
     )
