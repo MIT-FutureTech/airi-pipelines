@@ -118,8 +118,9 @@ proceeds to production.
 
 ## December 2026 update
 
-For the December 2026 update of the AI Risk Repository, we ran each stage with
-these models, passed with `--model`:
+For the
+[December 2026 update of the AI Risk Repository](https://airisk.mit.edu/blog/december-2026-update-ai-risk-repository),
+we ran each stage with these models:
 
 | Stage               | Model                           |
 | ------------------- | ------------------------------- |
