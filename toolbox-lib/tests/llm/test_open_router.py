@@ -1,11 +1,19 @@
-from typing import Any
+from typing import Any, cast
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from pydantic import BaseModel
 
 from toolbox.llm import Message, OpenRouterClient
 
-from .helpers import make_http_mock_openai_client, make_unstructured_response
+from .helpers import (
+    FAKE_API_KEY,
+    FAKE_MODEL,
+    make_http_mock_openai_client,
+    make_mock_openai_client,
+    make_structured_response,
+    make_unstructured_response,
+)
 
 
 class Capital(BaseModel):
@@ -57,6 +65,50 @@ class TestCost:
             assert result.value == capital
             assert result.usage is not None
             assert result.usage.cost_usd == 0.0123
+
+
+class TestPromptCache:
+    async def test_asks_for_no_caching_by_default(self) -> None:
+        response = make_unstructured_response("Hello!")
+        async with make_mock_openai_client(OpenRouterClient, [response]) as client:
+            await client.generate([Message(role="user", content="Hi")])
+
+            mock_create = cast(AsyncMock, client._client.responses.create)
+            assert mock_create.call_args.kwargs["extra_body"] is None
+
+    async def test_asks_for_the_prompt_to_be_cached(self) -> None:
+        async with OpenRouterClient(
+            api_key=FAKE_API_KEY,
+            model=FAKE_MODEL,
+            rate_limit_rps=10.0,
+            prompt_cache_ttl="1h",
+        ) as client:
+            mock_create = AsyncMock(return_value=make_unstructured_response("Hello!"))
+            with patch.object(client._client.responses, "create", mock_create):
+                await client.generate([Message(role="user", content="Hi")])
+
+            assert mock_create.call_args.kwargs["extra_body"] == {
+                "cache_control": {"type": "ephemeral", "ttl": "1h"}
+            }
+
+    async def test_asks_for_a_structured_prompt_to_be_cached(self) -> None:
+        capital = Capital(city="Paris", country="France")
+        async with OpenRouterClient(
+            api_key=FAKE_API_KEY,
+            model=FAKE_MODEL,
+            rate_limit_rps=10.0,
+            prompt_cache_ttl="5m",
+        ) as client:
+            mock_parse = AsyncMock(return_value=make_structured_response(capital))
+            with patch.object(client._client.responses, "parse", mock_parse):
+                await client.generate_structured(
+                    [Message(role="user", content="What is the capital of France?")],
+                    Capital,
+                )
+
+            assert mock_parse.call_args.kwargs["extra_body"] == {
+                "cache_control": {"type": "ephemeral", "ttl": "5m"}
+            }
 
 
 @pytest.mark.network

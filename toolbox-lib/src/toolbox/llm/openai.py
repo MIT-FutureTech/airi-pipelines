@@ -120,6 +120,7 @@ class OpenAIClient(LLMClient):
             reasoning=_to_api_reasoning(self._reasoning_effort),
             max_output_tokens=self._output_token_limit,
             text={"format": {"type": "text"}},
+            extra_body=self._extra_body(),
         )
         return TextResult(
             text=response.output_text,
@@ -145,6 +146,7 @@ class OpenAIClient(LLMClient):
                 reasoning=_to_api_reasoning(self._reasoning_effort),
                 max_output_tokens=self._output_token_limit,
                 text_format=schema,
+                extra_body=self._extra_body(),
             )
         except ValidationError as error:
             raise ToolboxLLMInvalidResponseError(
@@ -184,6 +186,9 @@ class OpenAIClient(LLMClient):
         exc_tb: TracebackType | None,
     ) -> None:
         await self.close()
+
+    def _extra_body(self) -> dict[str, object] | None:
+        return None
 
     def _extract_usage(self, usage: ResponseUsage | None) -> TokenUsage | None:
         if usage is None:

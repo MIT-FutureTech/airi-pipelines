@@ -1,5 +1,5 @@
 import os
-from typing import override
+from typing import Literal, override
 
 from openai.types.responses import ResponseUsage
 
@@ -7,6 +7,8 @@ from toolbox.llm.data_types import ReasoningEffort, TokenUsage
 from toolbox.llm.openai import OpenAIClient
 
 OPEN_ROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+
+PromptCacheTtl = Literal["5m", "1h"]
 
 
 class OpenRouterClient(OpenAIClient):
@@ -21,6 +23,8 @@ class OpenRouterClient(OpenAIClient):
             result = await client.generate([Message(role="user", content="Hi")])
     """
 
+    _prompt_cache_ttl: PromptCacheTtl | None
+
     def __init__(
         self,
         *,
@@ -32,6 +36,7 @@ class OpenRouterClient(OpenAIClient):
         temperature: float | None = None,
         reasoning_effort: ReasoningEffort | None = None,
         output_token_limit: int | None = None,
+        prompt_cache_ttl: PromptCacheTtl | None = None,
     ) -> None:
         if api_key is None:
             api_key = os.environ["OPENROUTER_API_KEY"]
@@ -45,6 +50,13 @@ class OpenRouterClient(OpenAIClient):
             reasoning_effort=reasoning_effort,
             output_token_limit=output_token_limit,
         )
+        self._prompt_cache_ttl = prompt_cache_ttl
+
+    @override
+    def _extra_body(self) -> dict[str, object] | None:
+        if self._prompt_cache_ttl is None:
+            return None
+        return {"cache_control": {"type": "ephemeral", "ttl": self._prompt_cache_ttl}}
 
     @override
     def _extract_usage(self, usage: ResponseUsage | None) -> TokenUsage | None:
