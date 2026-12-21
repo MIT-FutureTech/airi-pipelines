@@ -114,7 +114,7 @@ class OpenAIClient(LLMClient):
         if self._rate_limiter:
             await self._rate_limiter.acquire()
 
-        response = await self._client.responses.create(
+        async with self._client.responses.stream(
             input=_to_api_messages(messages),
             model=self._model,
             temperature=self._temperature,
@@ -123,7 +123,8 @@ class OpenAIClient(LLMClient):
             text={"format": {"type": "text"}},
             prompt_cache_key=self._prompt_cache_key(messages),
             extra_body=self._extra_body(),
-        )
+        ) as stream:
+            response = await stream.get_final_response()
         return TextResult(
             text=response.output_text,
             model=response.model,
@@ -141,7 +142,7 @@ class OpenAIClient(LLMClient):
             await self._rate_limiter.acquire()
 
         try:
-            response = await self._client.responses.parse(
+            async with self._client.responses.stream(
                 input=_to_api_messages(messages),
                 model=self._model,
                 temperature=self._temperature,
@@ -150,7 +151,8 @@ class OpenAIClient(LLMClient):
                 text_format=schema,
                 prompt_cache_key=self._prompt_cache_key(messages),
                 extra_body=self._extra_body(),
-            )
+            ) as stream:
+                response = await stream.get_final_response()
         except ValidationError as error:
             raise ToolboxLLMInvalidResponseError(
                 f"Response from {self._model} does not match {schema.__name__}"

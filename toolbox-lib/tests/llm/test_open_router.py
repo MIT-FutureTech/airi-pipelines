@@ -1,6 +1,6 @@
 from collections.abc import AsyncGenerator
 from typing import Any, cast
-from unittest.mock import AsyncMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from openai import Omit
@@ -15,6 +15,7 @@ from .helpers import (
     make_cacheable_messages,
     make_http_mock_openai_client,
     make_mock_openai_client,
+    make_mock_stream,
     make_structured_response,
     make_unstructured_response,
 )
@@ -77,8 +78,8 @@ class TestPromptCache:
         async with make_mock_openai_client(OpenRouterClient, [response]) as client:
             await client.generate([Message(role="user", content="Hi")])
 
-            mock_create = cast(AsyncMock, client._client.responses.create)
-            assert mock_create.call_args.kwargs["extra_body"] is None
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            assert mock_stream.call_args.kwargs["extra_body"] is None
 
     async def test_asks_for_the_prompt_to_be_cached(self) -> None:
         async with OpenRouterClient(
@@ -87,11 +88,11 @@ class TestPromptCache:
             rate_limit_rps=10.0,
             prompt_cache_ttl="1h",
         ) as client:
-            mock_create = AsyncMock(return_value=make_unstructured_response("Hello!"))
-            with patch.object(client._client.responses, "create", mock_create):
+            mock_stream = make_mock_stream([make_unstructured_response("Hello!")])
+            with patch.object(client._client.responses, "stream", mock_stream):
                 await client.generate([Message(role="user", content="Hi")])
 
-            assert mock_create.call_args.kwargs["extra_body"] == {
+            assert mock_stream.call_args.kwargs["extra_body"] == {
                 "cache_control": {"type": "ephemeral", "ttl": "1h"}
             }
 
@@ -103,14 +104,14 @@ class TestPromptCache:
             rate_limit_rps=10.0,
             prompt_cache_ttl="5m",
         ) as client:
-            mock_parse = AsyncMock(return_value=make_structured_response(capital))
-            with patch.object(client._client.responses, "parse", mock_parse):
+            mock_stream = make_mock_stream([make_structured_response(capital)])
+            with patch.object(client._client.responses, "stream", mock_stream):
                 await client.generate_structured(
                     [Message(role="user", content="What is the capital of France?")],
                     Capital,
                 )
 
-            assert mock_parse.call_args.kwargs["extra_body"] == {
+            assert mock_stream.call_args.kwargs["extra_body"] == {
                 "cache_control": {"type": "ephemeral", "ttl": "5m"}
             }
 
@@ -124,8 +125,9 @@ class TestPromptCacheKey:
             rate_limit_rps=10.0,
             prompt_cache_ttl="1h",
         ) as client:
-            mock_create = AsyncMock(return_value=make_unstructured_response("Hello!"))
-            with patch.object(client._client.responses, "create", mock_create):
+            response = make_unstructured_response("Hello!")
+            mock_stream = make_mock_stream([response, response])
+            with patch.object(client._client.responses, "stream", mock_stream):
                 yield client
 
     async def test_sends_no_key_by_default(self) -> None:
@@ -133,8 +135,8 @@ class TestPromptCacheKey:
         async with make_mock_openai_client(OpenRouterClient, [response]) as client:
             await client.generate([Message(role="user", content="Hi")])
 
-            mock_create = cast(AsyncMock, client._client.responses.create)
-            assert isinstance(mock_create.call_args.kwargs["prompt_cache_key"], Omit)
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            assert isinstance(mock_stream.call_args.kwargs["prompt_cache_key"], Omit)
 
     async def test_gives_every_turn_of_a_conversation_the_same_key(
         self,
@@ -152,8 +154,8 @@ class TestPromptCacheKey:
         await caching_client.generate(first_turn)
         await caching_client.generate(second_turn)
 
-        mock_create = cast(AsyncMock, caching_client._client.responses.create)
-        keys = [call.kwargs["prompt_cache_key"] for call in mock_create.call_args_list]
+        mock_stream = cast(MagicMock, caching_client._client.responses.stream)
+        keys = [call.kwargs["prompt_cache_key"] for call in mock_stream.call_args_list]
         assert isinstance(keys[0], str)
         assert keys[0] == keys[1]
 
@@ -165,8 +167,8 @@ class TestPromptCacheKey:
         await caching_client.generate([system, Message(role="user", content="Bonjour")])
         await caching_client.generate([system, Message(role="user", content="Merci")])
 
-        mock_create = cast(AsyncMock, caching_client._client.responses.create)
-        keys = [call.kwargs["prompt_cache_key"] for call in mock_create.call_args_list]
+        mock_stream = cast(MagicMock, caching_client._client.responses.stream)
+        keys = [call.kwargs["prompt_cache_key"] for call in mock_stream.call_args_list]
         assert keys[0] != keys[1]
 
 

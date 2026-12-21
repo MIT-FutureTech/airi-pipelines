@@ -1,5 +1,5 @@
 from typing import cast
-from unittest.mock import AsyncMock
+from unittest.mock import MagicMock
 
 import pytest
 from httpx2 import Request, Response
@@ -63,8 +63,8 @@ class TestGenerate:
             client._output_token_limit = 200
             await client.generate([Message(role="user", content="test")])
 
-            mock_create = cast(AsyncMock, client._client.responses.create)
-            call_kwargs = mock_create.call_args.kwargs
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            call_kwargs = mock_stream.call_args.kwargs
             assert call_kwargs["temperature"] == 0.5
             assert call_kwargs["max_output_tokens"] == 200
 
@@ -74,16 +74,16 @@ class TestGenerate:
             client._reasoning_effort = "medium"
             await client.generate([Message(role="user", content="test")])
 
-            mock_create = cast(AsyncMock, client._client.responses.create)
-            assert mock_create.call_args.kwargs["reasoning"] == {"effort": "medium"}
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            assert mock_stream.call_args.kwargs["reasoning"] == {"effort": "medium"}
 
     async def test_omits_reasoning_by_default(self) -> None:
         response = make_unstructured_response("ok")
         async with make_mock_openai_client(OpenAIClient, [response]) as client:
             await client.generate([Message(role="user", content="test")])
 
-            mock_create = cast(AsyncMock, client._client.responses.create)
-            assert isinstance(mock_create.call_args.kwargs["reasoning"], Omit)
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            assert isinstance(mock_stream.call_args.kwargs["reasoning"], Omit)
 
     async def test_handles_empty_text_string(self) -> None:
         response = make_unstructured_response("")
@@ -114,9 +114,9 @@ class TestGenerate:
         async with make_mock_openai_client(OpenAIClient, [error, response]) as client:
             result = await client.generate([Message(role="user", content="Hi")])
 
-            mock_create = cast(AsyncMock, client._client.responses.create)
+            mock_stream = cast(MagicMock, client._client.responses.stream)
             assert result.text == "ok"
-            assert mock_create.call_count == 2
+            assert mock_stream.call_count == 2
 
 
 class TestGenerateStructured:
@@ -130,8 +130,8 @@ class TestGenerateStructured:
                 schema=Sentiment,
             )
 
-            mock_create = cast(AsyncMock, client._client.responses.parse)
-            call_kwargs = mock_create.call_args.kwargs
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            call_kwargs = mock_stream.call_args.kwargs
             assert call_kwargs["temperature"] == 0.5
             assert call_kwargs["max_output_tokens"] == 200
 
@@ -144,8 +144,8 @@ class TestGenerateStructured:
                 schema=Sentiment,
             )
 
-            mock_parse = cast(AsyncMock, client._client.responses.parse)
-            assert mock_parse.call_args.kwargs["reasoning"] == {"effort": "medium"}
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            assert mock_stream.call_args.kwargs["reasoning"] == {"effort": "medium"}
 
     async def test_sends_json_schema_response_format(self) -> None:
         response = make_structured_response(SENTIMENT_RESPONSE)
@@ -155,8 +155,8 @@ class TestGenerateStructured:
                 schema=Sentiment,
             )
 
-            mock_create = cast(AsyncMock, client._client.responses.parse)
-            assert mock_create.call_args.kwargs["text_format"] is Sentiment
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            assert mock_stream.call_args.kwargs["text_format"] is Sentiment
 
     async def test_returns_parsed_model(self) -> None:
         response = make_structured_response(SENTIMENT_RESPONSE)
@@ -192,8 +192,8 @@ class TestGenerateStructured:
             assert result.value.label == "positive"
             assert result.value.score == 0.95
             assert result.model == FAKE_MODEL
-            mock_parse = cast(AsyncMock, client._client.responses.parse)
-            assert mock_parse.call_count == 2
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            assert mock_stream.call_count == 2
 
     async def test_retries_if_the_response_does_not_match_the_schema(self) -> None:
         response = make_structured_response(SENTIMENT_RESPONSE)
@@ -207,8 +207,8 @@ class TestGenerateStructured:
             )
 
             assert result.value == SENTIMENT_RESPONSE
-            mock_parse = cast(AsyncMock, client._client.responses.parse)
-            assert mock_parse.call_count == 2
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            assert mock_stream.call_count == 2
 
     async def test_raises_an_invalid_response_error_if_no_response_matches(
         self,
@@ -222,8 +222,8 @@ class TestGenerateStructured:
                     Sentiment,
                 )
 
-            mock_parse = cast(AsyncMock, client._client.responses.parse)
-            assert mock_parse.call_count == 5
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            assert mock_stream.call_count == 5
 
 
 class TestCacheTokens:
@@ -256,8 +256,8 @@ class TestMessageContent:
         async with make_mock_openai_client(OpenAIClient, [response]) as client:
             await client.generate([Message(role="user", content="Hi")])
 
-            mock_create = cast(AsyncMock, client._client.responses.create)
-            [message] = mock_create.call_args.kwargs["input"]
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            [message] = mock_stream.call_args.kwargs["input"]
             assert message["content"] == "Hi"
 
     async def test_sends_pdf_files_after_the_text(self) -> None:
@@ -272,8 +272,8 @@ class TestMessageContent:
                 Sentiment,
             )
 
-            mock_parse = cast(AsyncMock, client._client.responses.parse)
-            [message] = mock_parse.call_args.kwargs["input"]
+            mock_stream = cast(MagicMock, client._client.responses.stream)
+            [message] = mock_stream.call_args.kwargs["input"]
             assert message["content"] == [
                 {"type": "input_text", "text": "Summarize these"},
                 {

@@ -1,8 +1,9 @@
+import json
 import uuid
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
 from typing import Any, cast
-from unittest.mock import AsyncMock, patch
+from unittest.mock import MagicMock, patch
 
 import httpx2
 from openai import AsyncOpenAI
@@ -121,6 +122,29 @@ def make_structured_response[T: BaseModel](
     )
 
 
+class _FakeStream:
+    _outcome: Response | Exception
+
+    def __init__(self, outcome: Response | Exception) -> None:
+        self._outcome = outcome
+
+    async def get_final_response(self) -> Response:
+        if isinstance(self._outcome, Exception):
+            raise self._outcome
+        return self._outcome
+
+
+@asynccontextmanager
+async def _open_fake_stream(
+    outcome: Response | Exception,
+) -> AsyncGenerator[_FakeStream]:
+    yield _FakeStream(outcome)
+
+
+def make_mock_stream(responses: Sequence[Response | Exception]) -> MagicMock:
+    return MagicMock(side_effect=[_open_fake_stream(outcome) for outcome in responses])
+
+
 @asynccontextmanager
 async def make_mock_openai_client[C: OpenAIClient](
     client_type: type[C],
@@ -131,10 +155,10 @@ async def make_mock_openai_client[C: OpenAIClient](
         model=FAKE_MODEL,
         rate_limit_rps=10.0,
     ) as client:
-        mock_create = AsyncMock(side_effect=responses)
-        with (
-            patch.object(client._client.responses, "create", mock_create),
-            patch.object(client._client.responses, "parse", mock_create),
+        with patch.object(
+            client._client.responses,
+            "stream",
+            make_mock_stream(responses),
         ):
             # Disable retry waits for fast tests
             for method_name in ("generate", "generate_structured"):
@@ -144,16 +168,37 @@ async def make_mock_openai_client[C: OpenAIClient](
             yield client
 
 
+def _as_server_sent_events(response_body: dict[str, Any]) -> bytes:
+    events: list[dict[str, Any]] = [
+        {
+            "type": "response.created",
+            "sequence_number": 0,
+            "response": {**response_body, "output": [], "status": "in_progress"},
+        },
+        {
+            "type": "response.completed",
+            "sequence_number": 1,
+            "response": response_body,
+        },
+    ]
+    return "".join(
+        f"event: {event['type']}\ndata: {json.dumps(event)}\n\n" for event in events
+    ).encode()
+
+
 @asynccontextmanager
 async def make_http_mock_openai_client[C: OpenAIClient](
     client_type: type[C],
     response_bodies: Sequence[dict[str, Any]],
 ) -> AsyncGenerator[C]:
-    """Serves each JSON body over HTTP, so the SDK parses it as it would a real response."""
     remaining_bodies = iter(response_bodies)
 
     def respond(_request: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(200, json=next(remaining_bodies))
+        return httpx2.Response(
+            200,
+            headers={"content-type": "text/event-stream"},
+            content=_as_server_sent_events(next(remaining_bodies)),
+        )
 
     async with (
         client_type(
