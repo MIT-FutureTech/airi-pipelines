@@ -160,12 +160,15 @@ async def make_mock_openai_client[C: OpenAIClient](
             "stream",
             make_mock_stream(responses),
         ):
-            # Disable retry waits for fast tests
-            for method_name in ("generate", "generate_structured"):
-                method = getattr(client, method_name)
-                retry = cast(Retrying, method.retry)
-                retry.wait = wait_none()
+            _disable_retry_waits(client)
             yield client
+
+
+def _disable_retry_waits(client: OpenAIClient) -> None:
+    for method_name in ("generate", "generate_structured"):
+        method = getattr(client, method_name)
+        retry = cast(Retrying, method.retry)
+        retry.wait = wait_none()
 
 
 def _as_server_sent_events(response_body: dict[str, Any]) -> bytes:
@@ -212,4 +215,5 @@ async def make_http_mock_openai_client[C: OpenAIClient](
         ) as mocked_api,
     ):
         with patch.object(client, "_client", mocked_api):
+            _disable_retry_waits(client)
             yield client
