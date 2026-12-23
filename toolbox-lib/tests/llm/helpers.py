@@ -2,7 +2,7 @@ import json
 import uuid
 from collections.abc import AsyncGenerator, Sequence
 from contextlib import asynccontextmanager
-from typing import Any, cast
+from typing import Any, Self, cast
 from unittest.mock import MagicMock, patch
 
 import httpx2
@@ -128,6 +128,12 @@ class _FakeStream:
     def __init__(self, outcome: Response | Exception) -> None:
         self._outcome = outcome
 
+    def __aiter__(self) -> Self:
+        return self
+
+    async def __anext__(self) -> object:
+        raise StopAsyncIteration
+
     async def get_final_response(self) -> Response:
         if isinstance(self._outcome, Exception):
             raise self._outcome
@@ -172,6 +178,12 @@ def _disable_retry_waits(client: OpenAIClient) -> None:
 
 
 def _as_server_sent_events(response_body: dict[str, Any]) -> bytes:
+    status = response_body["status"]
+    final_type = (
+        f"response.{status}"
+        if status in ("incomplete", "failed")
+        else "response.completed"
+    )
     events: list[dict[str, Any]] = [
         {
             "type": "response.created",
@@ -179,7 +191,7 @@ def _as_server_sent_events(response_body: dict[str, Any]) -> bytes:
             "response": {**response_body, "output": [], "status": "in_progress"},
         },
         {
-            "type": "response.completed",
+            "type": final_type,
             "sequence_number": 1,
             "response": response_body,
         },

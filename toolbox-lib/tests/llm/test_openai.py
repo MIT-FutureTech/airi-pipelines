@@ -1,4 +1,4 @@
-from typing import cast
+from typing import Any, cast
 from unittest.mock import MagicMock
 
 import pytest
@@ -224,6 +224,59 @@ class TestGenerateStructured:
 
             mock_stream = cast(MagicMock, client._client.responses.stream)
             assert mock_stream.call_count == 5
+
+
+def _incomplete_response_body() -> dict[str, Any]:
+    body = make_unstructured_response("The capital of Fr").model_dump(mode="json")
+    body["status"] = "incomplete"
+    body["incomplete_details"] = {"reason": "max_output_tokens"}
+    return body
+
+
+def _failed_response_body() -> dict[str, Any]:
+    body = make_unstructured_response("").model_dump(mode="json")
+    body["status"] = "failed"
+    body["error"] = {"code": "server_error", "message": "The model failed"}
+    return body
+
+
+class TestUnfinishedResponses:
+    async def test_retries_a_response_that_was_cut_off(self) -> None:
+        bodies = [
+            _incomplete_response_body(),
+            make_unstructured_response("Hello!").model_dump(mode="json"),
+        ]
+        async with make_http_mock_openai_client(OpenAIClient, bodies) as client:
+            result = await client.generate([Message(role="user", content="Hi")])
+
+            assert result.text == "Hello!"
+
+    async def test_rejects_a_response_that_is_always_cut_off(self) -> None:
+        bodies = [_incomplete_response_body()] * 5
+        async with make_http_mock_openai_client(OpenAIClient, bodies) as client:
+            with pytest.raises(
+                ToolboxLLMInvalidResponseError, match="max_output_tokens"
+            ):
+                await client.generate([Message(role="user", content="Hi")])
+
+    async def test_rejects_a_structured_response_that_is_always_cut_off(self) -> None:
+        bodies = [_incomplete_response_body()] * 5
+        async with make_http_mock_openai_client(OpenAIClient, bodies) as client:
+            with pytest.raises(
+                ToolboxLLMInvalidResponseError, match="max_output_tokens"
+            ):
+                await client.generate_structured(
+                    [Message(role="user", content="I love this!")],
+                    Sentiment,
+                )
+
+    async def test_rejects_a_response_that_always_fails(self) -> None:
+        bodies = [_failed_response_body()] * 5
+        async with make_http_mock_openai_client(OpenAIClient, bodies) as client:
+            with pytest.raises(
+                ToolboxLLMInvalidResponseError, match="The model failed"
+            ):
+                await client.generate([Message(role="user", content="Hi")])
 
 
 class TestCacheTokens:

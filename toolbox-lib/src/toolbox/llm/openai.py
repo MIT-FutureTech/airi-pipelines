@@ -14,8 +14,10 @@ from openai import (
     RateLimitError,
     omit,
 )
+from openai.lib.streaming.responses import AsyncResponseStream
 from openai.types.responses import (
     EasyInputMessageParam,
+    ParsedResponse,
     ResponseInputFileParam,
     ResponseInputMessageContentListParam,
     ResponseInputParam,
@@ -124,7 +126,7 @@ class OpenAIClient(LLMClient):
             prompt_cache_key=self._prompt_cache_key(messages),
             extra_body=self._extra_body(),
         ) as stream:
-            response = await stream.get_final_response()
+            response = await self._final_response(stream)
         return TextResult(
             text=response.output_text,
             model=response.model,
@@ -152,7 +154,7 @@ class OpenAIClient(LLMClient):
                 prompt_cache_key=self._prompt_cache_key(messages),
                 extra_body=self._extra_body(),
             ) as stream:
-                response = await stream.get_final_response()
+                response = await self._final_response(stream)
         except ValidationError as error:
             raise ToolboxLLMInvalidResponseError(
                 f"Response from {self._model} does not match {schema.__name__}"
@@ -191,6 +193,21 @@ class OpenAIClient(LLMClient):
         exc_tb: TracebackType | None,
     ) -> None:
         await self.close()
+
+    async def _final_response[F](
+        self,
+        stream: AsyncResponseStream[F],
+    ) -> ParsedResponse[F]:
+        async for event in stream:
+            if event.type == "response.incomplete":
+                raise ToolboxLLMInvalidResponseError(
+                    f"Response from {self._model} is incomplete: {event.response.incomplete_details}"
+                )
+            if event.type == "response.failed":
+                raise ToolboxLLMInvalidResponseError(
+                    f"Response from {self._model} failed: {event.response.error}"
+                )
+        return await stream.get_final_response()
 
     def _extra_body(self) -> dict[str, object] | None:
         return None
