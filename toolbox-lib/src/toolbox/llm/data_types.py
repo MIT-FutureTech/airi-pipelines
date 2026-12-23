@@ -32,9 +32,14 @@ class Message(BaseModel, frozen=True):
 
 
 class TokenUsage(BaseModel, frozen=True):
-    input_tokens: int
+    input_tokens: int = Field(
+        default=...,
+        description="Includes cache_read_tokens and cache_write_tokens",
+    )
     output_tokens: int
     cost_usd: float | None = None
+    cache_read_tokens: int | None = None
+    cache_write_tokens: int | None = None
 
 
 class TextResult(BaseModel, frozen=True):

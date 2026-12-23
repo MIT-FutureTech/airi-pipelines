@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 import logging
 from collections.abc import Sequence
@@ -13,8 +14,10 @@ from openai import (
     RateLimitError,
     omit,
 )
+from openai.lib.streaming.responses import AsyncResponseStream
 from openai.types.responses import (
     EasyInputMessageParam,
+    ParsedResponse,
     ResponseInputFileParam,
     ResponseInputMessageContentListParam,
     ResponseInputParam,
@@ -113,18 +116,21 @@ class OpenAIClient(LLMClient):
         if self._rate_limiter:
             await self._rate_limiter.acquire()
 
-        response = await self._client.responses.create(
+        async with self._client.responses.stream(
             input=_to_api_messages(messages),
             model=self._model,
             temperature=self._temperature,
             reasoning=_to_api_reasoning(self._reasoning_effort),
             max_output_tokens=self._output_token_limit,
             text={"format": {"type": "text"}},
-        )
+            prompt_cache_key=self._prompt_cache_key(messages),
+            extra_body=self._extra_body(),
+        ) as stream:
+            response = await self._final_response(stream)
         return TextResult(
             text=response.output_text,
             model=response.model,
-            usage=_extract_usage(response.usage),
+            usage=self._extract_usage(response.usage),
         )
 
     @override
@@ -138,14 +144,17 @@ class OpenAIClient(LLMClient):
             await self._rate_limiter.acquire()
 
         try:
-            response = await self._client.responses.parse(
+            async with self._client.responses.stream(
                 input=_to_api_messages(messages),
                 model=self._model,
                 temperature=self._temperature,
                 reasoning=_to_api_reasoning(self._reasoning_effort),
                 max_output_tokens=self._output_token_limit,
                 text_format=schema,
-            )
+                prompt_cache_key=self._prompt_cache_key(messages),
+                extra_body=self._extra_body(),
+            ) as stream:
+                response = await self._final_response(stream)
         except ValidationError as error:
             raise ToolboxLLMInvalidResponseError(
                 f"Response from {self._model} does not match {schema.__name__}"
@@ -165,7 +174,7 @@ class OpenAIClient(LLMClient):
         return StructuredResult[T](
             value=value,
             model=response.model,
-            usage=_extract_usage(response.usage),
+            usage=self._extract_usage(response.usage),
         )
 
     @override
@@ -184,6 +193,44 @@ class OpenAIClient(LLMClient):
         exc_tb: TracebackType | None,
     ) -> None:
         await self.close()
+
+    async def _final_response[F](
+        self,
+        stream: AsyncResponseStream[F],
+    ) -> ParsedResponse[F]:
+        async for event in stream:
+            if event.type == "response.incomplete":
+                raise ToolboxLLMInvalidResponseError(
+                    f"Response from {self._model} is incomplete: {event.response.incomplete_details}"
+                )
+            if event.type == "response.failed":
+                raise ToolboxLLMInvalidResponseError(
+                    f"Response from {self._model} failed: {event.response.error}"
+                )
+        return await stream.get_final_response()
+
+    def _extra_body(self) -> dict[str, object] | None:
+        return None
+
+    def _uses_prompt_cache_key(self) -> bool:
+        return False
+
+    def _prompt_cache_key(self, messages: Sequence[Message]) -> str | Omit:
+        if not self._uses_prompt_cache_key():
+            return omit
+        system = next((m.content for m in messages if m.role == "system"), "")
+        first = next((m.content for m in messages if m.role != "system"), "")
+        return hashlib.sha256(json.dumps([system, first]).encode()).hexdigest()
+
+    def _extract_usage(self, usage: ResponseUsage | None) -> TokenUsage | None:
+        if usage is None:
+            return None
+        return TokenUsage(
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+            cache_read_tokens=usage.input_tokens_details.cached_tokens,
+            cache_write_tokens=usage.input_tokens_details.cache_write_tokens,
+        )
 
 
 def _to_api_messages(messages: Sequence[Message]) -> ResponseInputParam:
@@ -221,15 +268,3 @@ def _to_api_reasoning(effort: ReasoningEffort | None) -> Reasoning | Omit:
     if effort is None:
         return omit
     return Reasoning(effort=effort)
-
-
-def _extract_usage(usage: ResponseUsage | None) -> TokenUsage | None:
-    if usage is None:
-        return None
-    return TokenUsage(
-        input_tokens=usage.input_tokens,
-        output_tokens=usage.output_tokens,
-        # OpenRouter's API adds a `cost` field. OpenAI's SDK keeps it as an
-        # undeclared extra field.
-        cost_usd=getattr(usage, "cost", None),
-    )
